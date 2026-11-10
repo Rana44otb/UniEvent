@@ -857,4 +857,6 @@ else:
     _con.close()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # use_reloader=False: the auto-reloader watches every installed package and can
+    # restart the server over and over on some Windows machines.
+    app.run(debug=True, use_reloader=False)
