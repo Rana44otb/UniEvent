@@ -1,0 +1,90 @@
+{% from "_macros.html" import icon with context %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}UniEvents{% endblock %} | UniEvents</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='img/logo-mark.png') }}">
+</head>
+<body>
+{% set ep = request.endpoint or '' %}
+<header class="nav">
+  <div class="wrap">
+    <a class="nav-logo" href="{{ url_for('landing') }}" aria-label="UniEvents home">
+      <img src="{{ url_for('static', filename='img/logo-mark.png') }}" alt="UniEvents">
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      {% if not user or user.role == 'student' %}
+        <a href="{{ url_for('browse') }}" class="{{ 'active' if ep in ['browse','event_detail'] }}">Explore events</a>
+      {% endif %}
+      {% if user and user.role == 'student' %}
+        <a href="{{ url_for('my_events') }}" class="{{ 'active' if ep in ['my_events','ticket','registration_confirmed'] }}">My registered events</a>
+      {% elif user and user.role == 'organizer' %}
+        <a href="{{ url_for('org_dashboard') }}" class="{{ 'active' if ep == 'org_dashboard' }}">Dashboard</a>
+        <a href="{{ url_for('org_manage') }}" class="{{ 'active' if ep in ['org_manage','org_registrations','org_edit_event','org_published','org_comments'] }}">Manage events</a>
+        <a href="{{ url_for('org_add_event') }}" class="{{ 'active' if ep == 'org_add_event' }}">Add new event</a>
+        <a href="{{ url_for('org_checkin') }}" class="{{ 'active' if ep == 'org_checkin' }}">Scan QR</a>
+        <a href="{{ url_for('org_reports') }}" class="{{ 'active' if ep == 'org_reports' }}">Reports</a>
+      {% elif user and user.role == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if ep == 'admin_dashboard' }}">Overview</a>
+        <a href="{{ url_for('admin_reports') }}" class="{{ 'active' if ep == 'admin_reports' }}">Reports</a>
+      {% else %}
+        <a href="{{ url_for('landing') }}#how">How it works</a>
+        <a href="{{ url_for('landing') }}#universities">Universities</a>
+      {% endif %}
+      {% if user %}<a class="mobile-only" href="{{ url_for('logout') }}">Log out</a>{% else %}<a class="mobile-only" href="{{ url_for('login') }}">Log in</a>{% endif %}
+    </nav>
+    <div class="nav-right">
+      {% if user %}
+        {% if user.role == 'student' %}
+          <a class="bell" href="{{ url_for('notifications') }}" aria-label="Notifications{% if unread %}, {{ unread }} unread{% endif %}">
+            {{ icon('bell') }}{% if unread %}<span class="dot">{{ unread }}</span>{% endif %}
+          </a>
+        {% endif %}
+        <a class="user-chip" href="{{ url_for('profile') if user.role == 'student' else url_for('logout') }}">
+          <span class="avatar">{{ user.name[:1] }}</span>
+          <span><strong>{{ user.name }}</strong><small>{{ user.row.ShortName if user.role != 'admin' else 'Platform admin' }}</small></span>
+        </a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('logout') }}">Log out</a>
+      {% else %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('login') }}">Log in</a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('signup') }}">Sign up</a>
+      {% endif %}
+      <button class="menu-btn" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false">{{ icon('menu') }}</button>
+    </div>
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flashes" role="status" aria-live="polite">
+    {% for cat, msg in messages %}
+      <div class="flash flash-{{ cat }}">
+        <span class="ic">{{ '✓' if cat == 'success' else ('!' if cat == 'error' else 'i') }}</span>
+        <span>{{ msg }}</span>
+        <button type="button" aria-label="Dismiss">×</button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main class="main">{% block content %}{% endblock %}</main>
+
+{% block footer %}
+<footer class="footer">
+  <div class="wrap">
+    <img src="{{ url_for('static', filename='img/logo-mark.png') }}" alt="UniEvents">
+    <span>Events from Saudi universities, in one place.</span>
+    <span>&copy; 2026 UniEvents</span>
+  </div>
+</footer>
+{% endblock %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

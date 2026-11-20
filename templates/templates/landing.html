@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, ticket_card with context %}
+{% block title %}Discover university events across Saudi Arabia{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <img class="hero-logo" src="{{ url_for('static', filename='img/logo-mark.png') }}" alt="UniEvents">
+      <h1>Every university event in Saudi Arabia, in one place.</h1>
+      <p class="lede">Stop following dozens of accounts. Find hackathons, workshops, tournaments and cultural nights at any university, then register with your student email.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-accent btn-lg" href="{{ url_for('browse') }}">Explore events</a>
+        <a class="btn btn-outline-light btn-lg" href="{{ url_for('login') }}">Log in</a>
+        <a class="btn btn-outline-light btn-lg" href="{{ url_for('signup') }}">Sign up</a>
+      </div>
+      <p class="hero-org">Organizing events for your university? <a href="{{ url_for('organizer_login') }}">Organizer login</a></p>
+      <div class="hero-figures">
+        <div><strong>{{ stats.events }}</strong><span>upcoming events</span></div>
+        <div><strong>{{ stats.universities }}</strong><span>universities</span></div>
+        <div><strong>5</strong><span>regions covered</span></div>
+      </div>
+    </div>
+    <div class="hero-stack" aria-hidden="true">
+      {% for ev in featured[:3] %}{{ ticket_card(ev) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Coming up soon</h2>
+        <p>The 6 nearest upcoming events from all universities, shown automatically by date. The list updates on its own as new events are published.</p>
+      </div>
+      <a class="btn btn-ghost" href="{{ url_for('browse') }}">See all events</a>
+    </div>
+    <div class="tickets">
+      {% for ev in featured %}{{ ticket_card(ev) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how" style="background: var(--paper);">
+  <div class="wrap">
+    <div class="section-head"><div><h2>From discovery to the front door</h2></div></div>
+    <ol class="steps">
+      <li><h3>Find an event</h3><p>Search by name or filter by university, region, type and date.</p></li>
+      <li><h3>Register in one tap</h3><p>Your verified student email is your pass. No forms to fill twice.</p></li>
+      <li><h3>Show your QR ticket</h3><p>The organizer scans it at the entrance and your attendance is recorded.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="universities">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Universities on UniEvents</h2>
+        <p>Pick a university to see only its events.</p>
+      </div>
+    </div>
+    <div class="uni-strip">
+      {% for u in universities %}
+        <a href="{{ url_for('browse', university=u.University_id) }}"><b>{{ u.ShortName }}</b>{{ u.City }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 0;">
+  <div class="wrap split">
+    <div class="role-card students">
+      <h2>For students</h2>
+      <ul>
+        <li>Browse events from every Saudi university</li>
+        <li>Get reminders before your events start</li>
+        <li>Keep all your QR tickets in one list</li>
+      </ul>
+      <a class="btn btn-primary" href="{{ url_for('signup') }}">Create student account</a>
+    </div>
+    <div class="role-card orgs">
+      <h2>For university organizers</h2>
+      <ul>
+        <li>Publish events to students nationwide</li>
+        <li>See who registered and from which university</li>
+        <li>Scan QR tickets to record attendance</li>
+      </ul>
+      <div class="actions"><a class="btn btn-ghost" href="{{ url_for('organizer_login') }}">Organizer login</a><a class="btn btn-ghost" href="{{ url_for('signup', role='organizer') }}">Register as organizer</a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

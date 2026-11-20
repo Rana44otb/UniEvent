@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% set org = portal == 'organizer' %}
+{% block title %}{{ 'Organizer login' if org else 'Log in' }}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="auth">
+  <aside class="auth-side">
+    <div>
+      {% if org %}
+      <h2>Publish events to students from every university.</h2>
+      <p>Log in to add events, follow registrations and scan QR tickets at the entrance.</p>
+      {% else %}
+      <h2>Your next event is at another campus.</h2>
+      <p>Log in to see events from every university, keep your QR tickets, and get reminders before events start.</p>
+      {% endif %}
+    </div>
+    <p class="note">{{ 'Organizer accounts are verified by the UniEvents admin.' if org else 'Only verified university emails can register, so every attendee is a real student.' }}</p>
+  </aside>
+  <div class="auth-main">
+    <div class="auth-box">
+      <div class="seg" role="tablist" aria-label="Account type">
+        <a href="{{ url_for('login') }}" class="{{ 'on' if not org }}">Student</a>
+        <a href="{{ url_for('organizer_login') }}" class="{{ 'on' if org }}">University organizer</a>
+      </div>
+      <h1>{{ 'Organizer login' if org else 'Student login' }}</h1>
+      <p>{{ 'Use the email your university registered with UniEvents.' if org else 'Use your official university email.' }}</p>
+      <form method="post" novalidate>
+        <div class="field">
+          <label for="email">{{ 'University organizer email' if org else 'University email' }}</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="email" placeholder="{{ 'activities@university.edu.sa' if org else 'name@university.edu.sa' }}" required value="{{ request.form.email }}">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Log in</button>
+      </form>
+      <p class="small muted" style="margin-top:18px">
+        {% if org %}New organizer? <a href="{{ url_for('signup', role='organizer') }}">Register your office</a>
+        {% else %}New to UniEvents? <a href="{{ url_for('signup') }}">Create an account</a>{% endif %}
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

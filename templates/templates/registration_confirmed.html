@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Registration successful{% endblock %}
+{% set c = type_style.get(ev.TypeName, ('#284A3E',''))[0] %}
+{% block content %}
+<div class="wrap" style="max-width:760px">
+  <div class="confirm-card">
+    <span class="big-ok">{{ icon('check') }}</span>
+    <h1>Registration successful</h1>
+    <p class="muted">You're registered for this event. A confirmation was added to your notifications and your QR code is ready.</p>
+
+    <div class="summary" style="--c: {{ c }}">
+      <div class="summary-head"><span class="tag">{{ ev.TypeName }}</span><h2>{{ ev.Title }}</h2><p>{{ ev.University_Name }}</p></div>
+      <dl class="summary-grid">
+        <div><dt>Date</dt><dd>{{ ev.EventDate|nicedate }}</dd></div>
+        <div><dt>Time</dt><dd>{{ ev.EventTime|time12 }} – {{ ev.EndTime|time12 }}</dd></div>
+        <div><dt>Location</dt><dd>{{ ev.Location }}</dd></div>
+        <div><dt>Registration status</dt><dd><span class="badge badge-ok">Registered</span></dd></div>
+        <div style="grid-column:1/-1"><dt>Requirements</dt><dd>{{ ev.Requirements or 'No special requirements.' }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="actions" style="justify-content:center">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('my_events') }}">View my registered events</a>
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('ticket', reg_id=reg.Registration_id) }}">{{ icon('qr') }} Show QR code</a>
+    </div>
+    <p class="small muted" style="margin-top:18px"><a href="{{ url_for('browse') }}">Back to events</a></p>
+  </div>
+</div>
+{% endblock %}

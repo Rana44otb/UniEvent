@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Reports · {{ section.title if section else 'Admin' }}{% endblock %}
+{% block content %}
+{% set qs = {'start': f.start, 'end': f.end, 'university': f.university, 'region': f.region, 'type': f.type} %}
+<div class="wrap">
+  <div class="page-head head-row">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('admin_dashboard') }}">Overview</a><span aria-hidden="true">/</span><span>Reports</span></nav>
+      <h1 style="font-size:2.4rem">Platform reports</h1>
+      <p>Activity, registrations and engagement across every university on UniEvents.</p>
+    </div>
+    {% if section %}
+    <div class="export" aria-label="Export this section">
+      <span class="small muted">Export “{{ section.title }}”</span>
+      <div class="actions">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_reports_export', section=key, format='pdf', **qs) }}">PDF</a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('admin_reports_export', section=key, format='excel', **qs) }}">Excel</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <form class="report-filters" method="get" aria-label="Report filters">
+    <input type="hidden" name="section" value="{{ key }}">
+    <div class="field"><label for="start">From</label><input class="input" type="date" id="start" name="start" value="{{ f.start }}" data-autosubmit></div>
+    <div class="field"><label for="end">To</label><input class="input" type="date" id="end" name="end" value="{{ f.end }}" data-autosubmit></div>
+    <div class="field"><label for="university">University</label>
+      <select class="input" id="university" name="university" data-autosubmit><option value="">All universities</option>
+        {% for u in universities %}<option value="{{ u.University_id }}" {{ 'selected' if f.university == u.University_id|string }}>{{ u.University_Name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="region">Region</label>
+      <select class="input" id="region" name="region" data-autosubmit><option value="">All regions</option>
+        {% for r in regions %}<option {{ 'selected' if f.region == r }}>{{ r }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="type">Event type</label>
+      <select class="input" id="type" name="type" data-autosubmit><option value="">All types</option>
+        {% for t in types %}<option value="{{ t.EventType_id }}" {{ 'selected' if f.type == t.EventType_id|string }}>{{ t.TypeName }}</option>{% endfor %}</select></div>
+    <div class="rf-actions"><noscript><button class="btn btn-primary btn-sm">Apply</button></noscript>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_reports', section=key) }}">Reset</a></div>
+  </form>
+
+  <nav class="r-tabs" aria-label="Report sections">
+    {% for k, title in sections %}
+      <a href="{{ url_for('admin_reports', section=k, **qs) }}" {% if k == key %}aria-current="page"{% endif %}>{{ title }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if error %}
+    <div class="status-box warn" role="alert"><strong>Check the dates.</strong> {{ error }}</div>
+  {% else %}
+    <div class="kpis kpis-{{ section.cards|length }}">
+      {% for label, value, kind in section.cards %}
+        <div class="kpi {{ 'dark' if loop.first }}"><small>{{ label }}</small><strong>{{ value|rfmt(kind) }}</strong></div>
+      {% endfor %}
+    </div>
+
+    {% if chart %}
+    <section class="panel" style="margin-bottom:24px">
+      <div class="section-head" style="margin-bottom:8px"><h3>Sign-ups and event registrations over time</h3>
+        <div class="legend"><span><i class="sw c"></i>New students</span><span><i class="sw a"></i>Event registrations</span></div></div>
+      <svg class="line-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Line chart of new students and event registrations over time">
+        {% for gy, gv in chart.grid %}<line x1="{{ chart.left }}" x2="{{ chart.right }}" y1="{{ gy }}" y2="{{ gy }}" class="grid"/><text x="{{ chart.left - 8 }}" y="{{ gy + 4 }}" text-anchor="end">{{ gv }}</text>{% endfor %}
+        <polyline points="{{ chart.a }}" class="ln c"/><polyline points="{{ chart.b }}" class="ln a"/>
+        {% for x, ya, yb, label, va, vb, show in chart.points %}
+          <circle cx="{{ x }}" cy="{{ ya }}" r="3.5" class="dot c"><title>{{ label }}: {{ va }} new students</title></circle>
+          <circle cx="{{ x }}" cy="{{ yb }}" r="3.5" class="dot a"><title>{{ label }}: {{ vb }} registrations</title></circle>
+          {% if show %}<text x="{{ x }}" y="{{ chart.bottom + 20 }}" text-anchor="{{ 'start' if loop.first and not loop.last else ('end' if loop.last and not loop.first else 'middle') }}">{{ label }}</text>{% endif %}
+        {% endfor %}
+      </svg>
+    </section>
+    {% endif %}
+
+    {% for table in section.tables %}
+      {% if not (chart and loop.first) %}
+      <h2 class="r-title">{{ table.title }}</h2>
+      {% if table.rows %}
+      <div class="table-wrap" style="margin-bottom:24px">
+        <table class="data">
+          <thead><tr>{% for name, kind in table.columns %}<th {% if kind in ['int','pct','rating'] %}class="num"{% endif %}>{{ name }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for row in table.rows %}
+            <tr>{% for (name, kind), v in zip(table.columns, row) %}<td {% if kind in ['int','pct','rating'] %}class="num"{% endif %}>{{ v|rfmt(kind) }}</td>{% endfor %}</tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty" style="margin-bottom:24px"><h3>No data</h3><p>Nothing matches these filters. Try a wider date range or remove a filter.</p>
+        <a class="btn btn-primary" href="{{ url_for('admin_reports', section=key) }}">Reset filters</a></div>
+      {% endif %}
+      {% endif %}
+    {% endfor %}
+    <p class="small muted">Attendance rate counts ended events only. “—” means there is nothing to divide by yet (for example no registrations).</p>
+  {% endif %}
+</div>
+{% endblock %}

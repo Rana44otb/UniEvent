@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="auth">
+  <aside class="auth-side">
+    <div>
+      {% if role == 'organizer' %}
+      <h2>Reach students from every university.</h2>
+      <p>Publish your events once and students across Saudi Arabia can find, register and check in with a QR ticket.</p>
+      {% else %}
+      <h2>One account for every campus.</h2>
+      <p>Register for events at any Saudi university with your official student email.</p>
+      {% endif %}
+    </div>
+    <p class="note">{% if role == 'organizer' %}An admin verifies each organizer account before events can be published.{% else %}We check that your email matches your university's domain.{% endif %}</p>
+  </aside>
+  <div class="auth-main">
+    <div class="auth-box">
+      <h1>Create account</h1>
+      <p>Already have one? <a href="{{ url_for('login') }}">Log in</a></p>
+      <div class="seg" role="tablist">
+        <a href="{{ url_for('signup', role='student') }}" class="{{ 'on' if role != 'organizer' }}">Student</a>
+        <a href="{{ url_for('signup', role='organizer') }}" class="{{ 'on' if role == 'organizer' }}">Organizer</a>
+      </div>
+      <form method="post" novalidate>
+        <input type="hidden" name="role" value="{{ role }}">
+        {% if role == 'organizer' %}
+          <div class="field"><label for="name">Organizer or department name</label>
+            <input class="input" id="name" name="name" required value="{{ form.name }}" placeholder="e.g. Student Activities Office"></div>
+        {% else %}
+          <div class="grid-2">
+            <div class="field"><label for="first">First name</label><input class="input" id="first" name="first" required value="{{ form.first }}"></div>
+            <div class="field"><label for="last">Last name</label><input class="input" id="last" name="last" required value="{{ form.last }}"></div>
+          </div>
+        {% endif %}
+        <div class="field">
+          <label for="university">University</label>
+          <select class="input" id="university" name="university" required data-domain-target="email">
+            <option value="">Choose your university</option>
+            {% for u in universities %}
+              <option value="{{ u.University_id }}" data-domain="{{ u.EmailDomain }}" {{ 'selected' if form.university|string == u.University_id|string }}>{{ u.University_Name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="email">University email</label>
+          <input class="input" id="email" name="email" type="email" required value="{{ form.email }}" placeholder="name@university.edu.sa">
+          <span class="hint" id="domainHint">Must end with your university's domain.</span>
+        </div>
+        {% if role != 'organizer' %}
+        <div class="grid-2">
+          <div class="field"><label for="major">Major</label>
+            <select class="input" id="major" name="major" required>
+              <option value="">Choose your major</option>
+              {% for m in majors %}<option {{ 'selected' if form.major == m }}>{{ m }}</option>{% endfor %}
+            </select></div>
+          <div class="field"><label for="level">Academic level</label>
+            <select class="input" id="level" name="level" required>
+              <option value="">Choose your level</option>
+              {% for l in levels %}<option {{ 'selected' if form.level == l }}>{{ l }}</option>{% endfor %}
+            </select></div>
+        </div>
+        {% endif %}
+        <div class="field"><label for="phone">Phone <span class="muted">(optional)</span></label>
+          <input class="input" id="phone" name="phone" type="tel" value="{{ form.phone }}" placeholder="05XXXXXXXX"></div>
+        <div class="grid-2">
+          <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" minlength="8" required><span class="hint">At least 8 characters</span></div>
+          <div class="field"><label for="confirm">Confirm password</label><input class="input" id="confirm" name="confirm" type="password" required></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

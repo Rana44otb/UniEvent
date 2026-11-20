@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stars with context %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head"><h1 style="font-size:2.4rem">Platform overview</h1><p>Verify organizers, moderate reviews and follow engagement across universities.</p></div>
+  <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
+    {% for k, v in stats.items() %}<div class="kpi {{ 'dark' if loop.first }}"><small>{{ k }}</small><strong>{{ v }}</strong></div>{% endfor %}
+  </div>
+  <div class="two-col">
+    <div>
+      <div class="panel">
+        <h2>Organizers waiting for verification</h2>
+        {% for o in pending %}
+          <div class="review" style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+            <div><strong style="font-weight:500">{{ o.Name }}</strong><div class="small muted">{{ o.Email }}, {{ o.University_Name }}</div></div>
+            <form method="post" action="{{ url_for('admin_verify', oid=o.UniversityOrganizer_id) }}"><button class="btn btn-primary btn-sm">Verify</button></form>
+          </div>
+        {% else %}<p class="muted">All organizers are verified.</p>{% endfor %}
+      </div>
+      <div class="panel">
+        <h2>Latest reviews</h2>
+        {% for r in reviews %}
+          <div class="review">
+            <div class="review-head"><strong style="font-weight:500">{{ r.Title }}</strong>{{ stars(r.Rating) }}</div>
+            <p class="prose">{{ r.Comment }}</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+              <span class="small muted">{{ r.FirstName }} {{ r.LastName }}, {{ r.ReviewDate|shortdate }}</span>
+              <form method="post" action="{{ url_for('delete_review', review_id=r.Review_id) }}" data-confirm="Remove this review from the platform?" data-confirm-ok="Remove review" data-danger><button class="btn btn-danger btn-sm">Remove</button></form>
+            </div>
+          </div>
+        {% else %}<p class="muted">No reviews yet.</p>{% endfor %}
+      </div>
+    </div>
+    <aside class="panel">
+      <h2>Registrations by university</h2>
+      {% set mx = (by_uni[0].n if by_uni and by_uni[0].n else 1) %}
+      {% for b in by_uni %}<div class="hbar" style="grid-template-columns:1fr 90px 26px"><span class="small">{{ b.University_Name }}</span><div><i style="width:{{ (b.n / mx * 100)|round }}%"></i></div><b>{{ b.n }}</b></div>{% endfor %}
+    </aside>
+  </div>
+</div>
+{% endblock %}
