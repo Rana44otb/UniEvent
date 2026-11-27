@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, bar_chart, pair_chart with context %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('org_dashboard') }}">Dashboard</a><span aria-hidden="true">/</span><span>Reports</span></nav>
+    <h1 style="font-size:2.4rem">Reports</h1>
+    <p>How your events perform and which students they attract. Only your own events are included.</p>
+  </div>
+
+  <form class="report-filters" method="get" aria-label="Report filters">
+    <div class="field"><label for="start">From</label><input class="input" type="date" id="start" name="start" value="{{ f.start }}" data-autosubmit></div>
+    <div class="field"><label for="end">To</label><input class="input" type="date" id="end" name="end" value="{{ f.end }}" data-autosubmit></div>
+    <div class="field"><label for="event">Event</label>
+      <select class="input" id="event" name="event" data-autosubmit><option value="">All my events</option>
+        {% for e in my_events %}<option value="{{ e.Event_id }}" {{ 'selected' if f.event == e.Event_id|string }}>{{ e.Title }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="type">Event type</label>
+      <select class="input" id="type" name="type" data-autosubmit><option value="">All types</option>
+        {% for t in types %}<option value="{{ t.EventType_id }}" {{ 'selected' if f.type == t.EventType_id|string }}>{{ t.TypeName }}</option>{% endfor %}</select></div>
+    <div class="rf-actions"><noscript><button class="btn btn-primary btn-sm">Apply</button></noscript>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('org_reports') }}">Reset</a></div>
+  </form>
+
+  {% if error %}
+    <div class="status-box warn" role="alert"><strong>Check the dates.</strong> {{ error }}</div>
+  {% elif not data.rows %}
+    <div class="empty"><h3>No data</h3><p>None of your events match these filters. Try a wider date range or another event type.</p>
+      <a class="btn btn-primary" href="{{ url_for('org_reports') }}">Reset filters</a></div>
+  {% else %}
+    {% set t = data.totals %}
+    <div class="kpis kpis-5">
+      <div class="kpi dark"><small>Total events</small><strong>{{ t.events }}</strong></div>
+      <div class="kpi"><small>Registrations</small><strong>{{ t.registrations }}</strong></div>
+      <div class="kpi"><small>Attended</small><strong>{{ t.attended }}</strong></div>
+      <div class="kpi"><small>Attendance rate</small><strong>{{ t.attendance_rate|rfmt('pct') }}</strong><span class="kpi-note">ended events only</span></div>
+      <div class="kpi"><small>Average rating</small><strong>{{ t.avg_rating|rfmt('rating') }}{% if t.avg_rating %}<span class="kpi-sub"> / 5</span>{% endif %}</strong><span class="kpi-note">{{ t.reviews }} reviews</span></div>
+    </div>
+
+    <h2 class="r-title">Event performance</h2>
+    <p class="muted small" style="margin-bottom:12px">Click an event to open its registration list.</p>
+    <div class="table-wrap">
+      <table class="data clickable">
+        <thead><tr><th>Event name</th><th>Date</th><th>Type</th><th>Registered / Capacity</th><th>Attended</th><th>Attendance rate</th><th>Avg rating</th></tr></thead>
+        <tbody>
+        {% for r in data.rows %}
+          <tr data-href="{{ url_for('org_registrations', event_id=r.Event_id) }}">
+            <td><a href="{{ url_for('org_registrations', event_id=r.Event_id) }}">{{ r.Title }}</a></td>
+            <td style="white-space:nowrap">{{ r.EventDate|shortdate }}{% if not r.Ended %}<div class="small muted">Upcoming</div>{% endif %}</td>
+            <td>{{ r.TypeName }}</td>
+            <td>{{ r.Registered }} / {{ r.Capacity }}<div class="mini-bar"><i style="width:{{ [r.FillRate or 0, 100]|min }}%"></i></div></td>
+            <td>{{ r.Attended if r.Ended else '—' }}</td>
+            <td>{{ r.AttendanceRate|rfmt('pct') }}</td>
+            <td>{{ r.AvgRating|rfmt('rating') }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="r-title">Student interests</h2>
+    <div class="r-charts">
+      <section class="panel"><h3>Registrations and attendance by event type</h3>{{ pair_chart(data.by_type) }}</section>
+      <section class="panel"><h3>Registrations by university</h3>{{ bar_chart(data.by_university) }}</section>
+      <section class="panel"><h3>Registrations by major</h3>{{ bar_chart(data.by_major) }}</section>
+      <section class="panel"><h3>Registrations by academic level</h3>{{ bar_chart(data.by_level) }}</section>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

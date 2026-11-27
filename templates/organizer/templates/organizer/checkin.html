@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Scan QR code{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('org_dashboard') }}">Dashboard</a><span aria-hidden="true">/</span><span>Scan QR code</span></nav>
+    <h1 style="font-size:2.4rem">Scan QR code</h1>
+    <p>Scan the student's QR code at the entrance to confirm attendance. You can also type the code printed under it.</p>
+  </div>
+  {% if not events %}
+    <div class="empty"><h3>No active events</h3><p>Add an event before checking students in.</p><a class="btn btn-primary" href="{{ url_for('org_add_event') }}">Add event</a></div>
+  {% else %}
+  <div class="scanner">
+    <div>
+      <div class="viewfinder">
+        <div id="reader"></div>
+        <div class="vf-msg" id="vfMsg">{{ icon('qr') }}<p style="margin-top:10px">Point the camera at the student's QR code.</p>
+          <button type="button" class="btn btn-accent btn-sm" id="startCam" style="margin-top:14px">Start camera</button></div>
+      </div>
+    </div>
+    <div>
+      <form method="get" class="field">
+        <label for="event">Event</label>
+        <select class="input" id="event" name="event" data-autosubmit>
+          {% for e in events %}<option value="{{ e.Event_id }}" {{ 'selected' if e.Event_id == selected }}>{{ e.Title }} ({{ e.EventDate|shortdate }})</option>{% endfor %}
+        </select>
+      </form>
+      <div class="panel" style="margin-bottom:18px">
+        <div class="progress-ring">
+          <strong>{{ counts.att or 0 }}<span class="muted" style="font-size:1.1rem;font-weight:400"> / {{ counts.total or 0 }}</span></strong>
+          <span class="muted">students attended</span>
+        </div>
+        <div class="bar" style="height:8px;margin-top:14px"><i style="width:{{ ((counts.att or 0) / counts.total * 100)|round if counts.total else 0 }}%;background:var(--forest)"></i></div>
+      </div>
+
+      {% if result %}
+        <div class="scan-result {{ result.kind }}" role="alert">
+          <span class="ri">{{ '✓' if result.kind == 'success' else '!' }}</span>
+          <div style="flex:1">
+            <h3>{{ result.title }}</h3>
+            <p class="small">{{ result.msg }}</p>
+            {% if result.reg %}
+            <dl class="student-card">
+              <div><dt>Student name</dt><dd>{{ result.reg.FirstName }} {{ result.reg.LastName }}</dd></div>
+              <div><dt>University</dt><dd>{{ result.reg.University_Name or result.reg.ShortName }}</dd></div>
+              <div><dt>Email</dt><dd>{{ result.reg.University_Email }}</dd></div>
+              <div><dt>Ticket code</dt><dd>{{ result.reg.QRCode }}</dd></div>
+              <div style="grid-column:1/-1"><dt>Event</dt><dd>{{ result.reg.Title }}</dd></div>
+            </dl>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+
+      <form method="post" class="panel" id="codeForm">
+        <input type="hidden" name="event" value="{{ selected }}">
+        <div class="field"><label for="code">Ticket code</label>
+          <input class="input code-input" id="code" name="code" placeholder="UE-XXXXXXXX" autocomplete="off" required {{ 'autofocus' if result }}></div>
+        <button class="btn btn-primary btn-block" type="submit">Confirm attendance</button>
+      </form>
+      <p class="small muted" style="margin-top:14px"><a href="{{ url_for('org_registrations', event_id=selected) }}">See the full attendance list</a></p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  const btn = document.getElementById('startCam');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    if (!window.Html5Qrcode) { btn.textContent = 'Camera unavailable, type the code'; return; }
+    const scanner = new Html5Qrcode('reader');
+    document.getElementById('vfMsg').style.display = 'none';
+    scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, function (text) {
+      scanner.stop();
+      document.getElementById('code').value = text;
+      document.getElementById('codeForm').submit();
+    }).catch(function () {
+      document.getElementById('vfMsg').style.display = '';
+      btn.textContent = 'Camera blocked. Type the code instead';
+    });
+  });
+})();
+</script>
+{% endblock %}
