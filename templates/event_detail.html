@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, stars, comment_item with context %}
+{% block title %}{{ ev.Title }}{% endblock %}
+{% set c = type_style.get(ev.TypeName, ('#284A3E',''))[0] %}
+{% block content %}
+<section class="ev-hero" style="--c: {{ c }}">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('browse') }}">Explore events</a><span aria-hidden="true">/</span>
+      <a href="{{ url_for('browse', university=ev.University_id if ev.University_id else '') }}">{{ ev.ShortName }}</a><span aria-hidden="true">/</span>
+      <span>{{ ev.Title }}</span>
+    </nav>
+    <span class="tag">{{ ev.TypeName }}</span>
+    <h1>{{ ev.Title }}</h1>
+    <p class="host">Hosted by {{ ev.OrganizerName }}, {{ ev.University_Name }}</p>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="ev-layout">
+    <div>
+      <div class="panel">
+        <div class="facts">
+          <div class="fact"><span class="fi">{{ icon('calendar') }}</span><div><small>Date</small><strong>{{ ev.EventDate|nicedate }}</strong></div></div>
+          <div class="fact"><span class="fi">{{ icon('clock') }}</span><div><small>Start time</small><strong>{{ ev.EventTime|time12 }}</strong></div></div>
+          <div class="fact"><span class="fi">{{ icon('clock') }}</span><div><small>End time</small><strong>{{ ev.EndTime|time12 }}</strong></div></div>
+          <div class="fact"><span class="fi">{{ icon('pin') }}</span><div><small>Location</small><strong>{{ ev.Location }}</strong></div></div>
+          <div class="fact"><span class="fi">{{ icon('building') }}</span><div><small>University / Organizer</small><strong>{{ ev.University_Name }}</strong><div class="small muted">{{ ev.OrganizerName }}</div></div></div>
+          <div class="fact"><span class="fi">{{ icon('star') }}</span><div><small>Event type</small><strong>{{ ev.TypeName }}</strong></div></div>
+          <div class="fact"><span class="fi">{{ icon('users') }}</span><div><small>Capacity</small><strong>{{ ev.Capacity }} seats</strong></div></div>
+          <div class="fact"><span class="fi">{{ icon('user') }}</span><div><small>Event audience</small><strong>{{ {'Male': 'Male students only', 'Female': 'Female students only'}.get(ev.Audience, 'Male and female students') }}</strong></div></div>
+        </div>
+        <h2>About this event</h2>
+        <div class="prose"><p>{{ ev.Description }}</p></div>
+      </div>
+
+      <div class="panel">
+        <h2>Registration requirements</h2>
+        <p class="prose">{{ ev.Requirements or 'No special requirements.' }}</p>
+        <ul class="checklist">
+          <li>Open to verified students from any Saudi university</li>
+          <li>Bring your UniEvents QR ticket for check-in</li>
+        </ul>
+      </div>
+
+      <div class="panel" id="comments">
+        <div class="section-head" style="margin-bottom:6px">
+          <h2 style="margin:0">Comments <span class="count-pill">{{ comments|length }}</span></h2>
+          {% if user and user.role == 'organizer' and user.id == ev.UniversityOrganizer_id %}
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('org_comments', event_id=ev.Event_id) }}">Open in organizer view</a>
+          {% endif %}
+        </div>
+        <p class="muted small">Ask a question or share a thought. The organizer and other students can read it.</p>
+
+        {% if user and user.role == 'student' %}
+          <form method="post" action="{{ url_for('add_comment', event_id=ev.Event_id) }}" class="comment-form">
+            <span class="avatar" aria-hidden="true">{{ user.row.FirstName[:1] }}{{ user.row.LastName[:1] }}</span>
+            <div style="flex:1">
+              <label for="content" class="sr-only">Write a comment</label>
+              <textarea class="input" id="content" name="content" maxlength="{{ max_comment }}" rows="3" required
+                        placeholder="Write a comment or ask the organizer a question…" data-counter="commentCount"></textarea>
+              <div class="comment-actions">
+                <span class="small muted"><span id="commentCount">0</span> / {{ max_comment }}</span>
+                <button class="btn btn-primary btn-sm" type="submit">{{ icon('chat') }} Post comment</button>
+              </div>
+            </div>
+          </form>
+        {% elif not user %}
+          <div class="status-box"><a href="{{ url_for('login', next=request.path ~ '#comments') }}">Log in</a> with a student account to write a comment.</div>
+        {% endif %}
+
+        <div class="comment-list">
+          {% for c in comments %}
+            {% set mine = user and user.role == 'student' and user.id == c.Student_id %}
+            {% set can = mine or (user and (user.role == 'admin' or (user.role == 'organizer' and user.id == ev.UniversityOrganizer_id))) %}
+            {{ comment_item(c, can_delete=can, mine=mine) }}
+          {% else %}
+            <p class="muted" style="margin-top:12px">No comments yet. Be the first to ask a question.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel" id="reviews">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <h2 style="margin:0">Reviews</h2>
+          {% if ev.AvgRating %}<span>{{ stars(ev.AvgRating|round|int) }} <span class="muted small">{{ ev.AvgRating }} from {{ reviews|length }}</span></span>{% endif %}
+        </div>
+        {% for r in reviews %}
+          <div class="review">
+            <div class="review-head">
+              <strong>{{ r.FirstName }} {{ r.LastName[:1] }}. <span class="muted small" style="font-weight:400">{{ r.ShortName }}</span></strong>
+              <span>{{ stars(r.Rating) }}</span>
+            </div>
+            <p class="prose">{{ r.Comment }}</p>
+            <div style="display:flex;gap:12px;align-items:center;margin-top:6px">
+              <span class="small muted">{{ r.ReviewDate|shortdate }}</span>
+              {% if user and (user.role == 'admin' or (user.role == 'student' and user.id == r.Student_id)) %}
+                <form method="post" action="{{ url_for('delete_review', review_id=r.Review_id) }}" data-confirm="Delete this review? This can't be undone.">
+                  <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% else %}
+          <p class="muted" style="margin-top:8px">No reviews yet. Students who attend can leave the first one.</p>
+        {% endfor %}
+
+        {% if reg and reg.Status == 'Attended' %}
+          <form method="post" action="{{ url_for('write_review', event_id=ev.Event_id) }}" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--line)">
+            <h3 style="margin-bottom:10px">Write a review</h3>
+            <div class="rating-input" role="radiogroup" aria-label="Rating">
+              {% for i in [5,4,3,2,1] %}<input type="radio" id="r{{ i }}" name="rating" value="{{ i }}"><label for="r{{ i }}" title="{{ i }} stars">★</label>{% endfor %}
+            </div>
+            <div class="field" style="margin-top:10px"><label for="comment" class="sr-only">Comment</label>
+              <textarea class="input" id="comment" name="comment" placeholder="What was good? What could be better?"></textarea></div>
+            <button class="btn btn-primary" type="submit">Post review</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <aside class="panel register-box" aria-label="Registration">
+      {% set past = ev.EventDate < today %}
+      {% if reg and reg.Status in ['Registered', 'Attended'] %}
+        <div class="status-box ok"><strong>You're registered.</strong><br>Show your QR ticket at the entrance.</div>
+        <a class="btn btn-primary btn-block" href="{{ url_for('ticket', reg_id=reg.Registration_id) }}">{{ icon('qr') }} View my QR ticket</a>
+      {% else %}
+        <div class="big">{{ seats_left }}</div>
+        <div class="cap">of {{ ev.Capacity }} seats available</div>
+        <div class="bar"><i style="width: {{ [(ev.Registered / ev.Capacity * 100)|round, 100]|min }}%"></i></div>
+        {% if past %}
+          <div class="status-box warn">This event has ended.</div>
+        {% elif seats_left == 0 %}
+          <div class="status-box warn">This event is full.</div>
+          <button class="btn btn-primary btn-block" disabled>Register</button>
+        {% elif user and user.role == 'student' %}
+          <form method="post" action="{{ url_for('register_event', event_id=ev.Event_id) }}" data-confirm="Register for {{ ev.Title }} on {{ ev.EventDate|shortdate }}?" data-confirm-ok="Confirm registration">
+            <button class="btn btn-primary btn-block" type="submit">Register</button>
+          </form>
+          <p class="small muted" style="margin-top:10px;text-align:center">Registering as {{ user.row.University_Email }}</p>
+        {% elif user %}
+          <div class="status-box warn">Only student accounts can register.</div>
+        {% else %}
+          <a class="btn btn-primary btn-block" href="{{ url_for('login', next=request.path) }}">Log in to register</a>
+          <p class="small muted" style="margin-top:10px;text-align:center">No account? <a href="{{ url_for('signup') }}">Create one</a> with your university email.</p>
+        {% endif %}
+        {% if reg and reg.Status == 'Cancelled' %}<p class="small muted" style="margin-top:12px">You cancelled an earlier registration. You can register again.</p>{% endif %}
+      {% endif %}
+      <ul class="checklist">
+        <li>Instant confirmation</li>
+        <li>QR ticket for check-in</li>
+        <li>Reminder before the event</li>
+      </ul>
+    </aside>
+  </div>
+</div>
+{% endblock %}

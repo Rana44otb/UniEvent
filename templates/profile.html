@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:760px">
+  <div class="page-head"><h1 style="font-size:2.4rem">My profile</h1><p>{{ user.row.University_Name }}, member since {{ user.row.JoinDate|shortdate }}</p></div>
+  <div class="kpis" style="grid-template-columns:1fr 1fr">
+    <div class="kpi"><small>Upcoming registrations</small><strong>{{ stats.reg or 0 }}</strong></div>
+    <div class="kpi"><small>Events attended</small><strong>{{ stats.att or 0 }}</strong></div>
+  </div>
+  <form class="panel" method="post">
+    <div class="grid-2">
+      <div class="field"><label for="first">First name</label><input class="input" id="first" name="first" value="{{ user.row.FirstName }}" required></div>
+      <div class="field"><label for="last">Last name</label><input class="input" id="last" name="last" value="{{ user.row.LastName }}" required></div>
+    </div>
+    <div class="field"><label for="email">University email</label><input class="input" id="email" value="{{ user.row.University_Email }}" disabled><span class="hint">Your verified email can't be changed.</span></div>
+    <div class="grid-2">
+      <div class="field"><label for="phone">Phone</label><input class="input" id="phone" name="phone" value="{{ user.row.Phone or '' }}"></div>
+      <div class="field"><label for="region">Region</label><select class="input" id="region" name="region">{% for r in regions %}<option {{ 'selected' if user.row.Region == r }}>{{ r }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label for="major">Major</label><select class="input" id="major" name="major">{% if not user.row.Major %}<option value="">Choose your major</option>{% endif %}{% for m in majors %}<option {{ 'selected' if user.row.Major == m }}>{{ m }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="level">Academic level</label><select class="input" id="level" name="level">{% if not user.row.AcademicLevel %}<option value="">Choose your level</option>{% endif %}{% for l in levels %}<option {{ 'selected' if user.row.AcademicLevel == l }}>{{ l }}</option>{% endfor %}</select></div>
+    </div>
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+</div>
+{% endblock %}

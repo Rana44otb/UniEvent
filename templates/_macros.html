@@ -1,0 +1,100 @@
+{% macro icon(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'calendar' %}<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/>
+{%- elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name == 'pin' %}<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>
+{%- elif name == 'users' %}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.6 3.3-5.5 6.5-5.5s5.8 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2"/>
+{%- elif name == 'search' %}<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
+{%- elif name == 'bell' %}<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>
+{%- elif name == 'check' %}<path d="m5 12.5 4.5 4.5L19 7.5"/>
+{%- elif name == 'building' %}<path d="M4 21V6l8-3 8 3v15M9 21v-5h6v5M8 9h1M12 9h1M16 9h-1M8 12.5h1M12 12.5h1M15 12.5h1M2.5 21h19"/>
+{%- elif name == 'qr' %}<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M20.5 14v2"/>
+{%- elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'info' %}<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>
+{%- elif name == 'menu' %}<path d="M4 7h16M4 12h16M4 17h16"/>
+{%- elif name == 'star' %}<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>
+{%- elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21c.9-4.2 4-6.5 8-6.5s7.1 2.3 8 6.5"/>
+{%- elif name == 'filter' %}<path d="M4 6h16M7 12h10M10 18h4"/>
+{%- elif name == 'chat' %}<path d="M4 5.5h16v10.5H9.5L5 20v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>
+{%- elif name == 'x' %}<path d="M6 6l12 12M18 6 6 18"/>
+{%- endif %}
+</svg>
+{%- endmacro %}
+
+{% macro ticket_card(ev) -%}
+{% set c = type_style.get(ev.TypeName, ('#284A3E','EV'))[0] %}
+{% set left = ev.Capacity - ev.Registered %}
+<a class="ticket-card" href="{{ url_for('event_detail', event_id=ev.Event_id) }}" style="--c: {{ c }}">
+  <div class="stub">
+    <span class="d">{{ ev.EventDate|day }}</span>
+    <span class="m">{{ ev.EventDate|mon }}</span>
+    <span class="t">{{ ev.EventTime|time12 }}</span>
+  </div>
+  <div class="tc-body">
+    <div class="tc-top">
+      <span class="tag">{{ ev.TypeName }}</span>
+      <span class="seats {{ 'low' if left <= ev.Capacity * 0.2 }}">{% if left <= 0 %}Full{% else %}{{ left }} seats left{% endif %}</span>
+    </div>
+    <h3>{{ ev.Title }}</h3>
+    <div class="tc-meta">
+      <span>{{ icon('building') }}{{ ev.University_Name }}</span>
+      <span>{{ icon('calendar') }}{{ ev.EventDate|shortdate }}, {{ ev.EventTime|time12 }} – {{ ev.EndTime|time12 }}</span>
+      <span>{{ icon('pin') }}{{ ev.Location }}</span>
+      <span>{{ icon('users') }}{{ {'Male': 'Male students only', 'Female': 'Female students only'}.get(ev.Audience, 'Open to everyone') }}</span>
+    </div>
+    <div class="tc-foot">
+      <div class="bar" aria-hidden="true"><i style="width: {{ [ (ev.Registered / ev.Capacity * 100)|round, 100 ]|min }}%"></i></div>
+      <span class="btn btn-ghost btn-sm">View details</span>
+    </div>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro stars(n) -%}
+<span class="stars" aria-label="{{ n }} out of 5">{% for i in range(5) %}{% if i < n %}★{% else %}<span class="off">★</span>{% endif %}{% endfor %}</span>
+{%- endmacro %}
+
+{% macro comment_item(c, can_delete=False, show_email=False, mine=False) -%}
+<article class="comment">
+  <span class="avatar" aria-hidden="true">{{ c.FirstName[:1] }}{{ c.LastName[:1] }}</span>
+  <div class="comment-body">
+    <div class="comment-head">
+      <strong>{{ c.FirstName }} {{ c.LastName if show_email else c.LastName[:1] ~ '.' }}</strong>
+      {% if mine %}<span class="badge badge-ok">You</span>{% endif %}
+      <span class="muted small">{{ c.ShortName }}{% if show_email %} · {{ c.University_Email }}{% endif %}</span>
+      <span class="muted small comment-time">{{ c.CommentDate|when }}</span>
+    </div>
+    <p class="comment-text">{{ c.Content }}</p>
+    {% if can_delete %}
+    <form method="post" action="{{ url_for('delete_comment', comment_id=c.Comment_id) }}" data-confirm="Delete this comment? This can't be undone." data-confirm-ok="Delete comment" data-danger>
+      <button class="link-btn" type="submit">Delete</button>
+    </form>
+    {% endif %}
+  </div>
+</article>
+{%- endmacro %}
+
+{# ---- report charts: simple horizontal bars, drawn with HTML + CSS (no chart library needed) #}
+{% macro bar_chart(items, label='registrations') -%}
+{% set mx = (items|map(attribute=1)|max) if items else 0 %}
+<div class="rbars">
+  {% for name, n in items %}
+  <div class="rbar"><span class="rb-label" title="{{ name }}">{{ name }}</span>
+    <div class="rb-track"><i style="width: {{ (n / mx * 100)|round(1) if mx else 0 }}%"></i></div><b>{{ n }}</b></div>
+  {% else %}<p class="muted small">No {{ label }} for these filters.</p>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro pair_chart(items) -%}
+{% set mx = (items|map(attribute=1)|max) if items else 0 %}
+<div class="legend"><span><i class="sw a"></i>Registered</span><span><i class="sw b"></i>Attended</span></div>
+<div class="rbars">
+  {% for name, reg, att in items %}
+  <div class="rbar pair"><span class="rb-label" title="{{ name }}">{{ name }}</span>
+    <div class="rb-stack">
+      <div class="rb-track"><i style="width: {{ (reg / mx * 100)|round(1) if mx else 0 }}%"></i></div>
+      <div class="rb-track"><i class="att" style="width: {{ (att / mx * 100)|round(1) if mx else 0 }}%"></i></div>
+    </div><b>{{ reg }}<small>{{ att }}</small></b></div>
+  {% else %}<p class="muted small">No registrations for these filters.</p>{% endfor %}
+</div>
+{%- endmacro %}

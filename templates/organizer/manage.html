@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Manage events{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head head-row">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('org_dashboard') }}">Dashboard</a><span aria-hidden="true">/</span><span>Manage events</span></nav>
+      <h1 style="font-size:2.4rem">Manage events</h1>
+      <p>Edit, delete or follow registrations for the events you published.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('org_add_event') }}">{{ icon('plus') }} Add new event</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Event name</th><th>Date</th><th>Status</th><th>Registered students</th><th>Comments</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for e in events %}
+        <tr>
+          <td><strong style="font-weight:500">{{ e.Title }}</strong><div class="small muted">{{ e.TypeName }} · {{ e.Location }}</div></td>
+          <td style="white-space:nowrap">{{ e.EventDate|shortdate }}<div class="small muted">{{ e.EventTime|time12 }} – {{ e.EndTime|time12 }}</div></td>
+          <td>{% if e.EventDate < today %}<span class="badge badge-muted">Ended</span>{% elif e.Registered >= e.Capacity %}<span class="badge badge-warn">Full</span>{% else %}<span class="badge badge-ok">Published</span>{% endif %}</td>
+          <td>{{ e.Registered }} / {{ e.Capacity }}</td>
+          <td><a class="comment-link" href="{{ url_for('org_comments', event_id=e.Event_id) }}">{{ icon('chat') }} {{ e.CommentCount }}</a></td>
+          <td style="white-space:nowrap;text-align:right">
+            <a class="btn btn-primary btn-sm" href="{{ url_for('org_registrations', event_id=e.Event_id) }}">View registrations</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('org_edit_event', event_id=e.Event_id) }}">Edit</a>
+            <form method="post" action="{{ url_for('org_delete_event', event_id=e.Event_id) }}" style="display:inline" data-confirm="Delete {{ e.Title }}? Students will no longer see it." data-confirm-ok="Delete event" data-danger>
+              <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6"><div class="empty" style="border:0"><h3>No events yet</h3><p>Publish your first event so students can register.</p><a class="btn btn-primary" href="{{ url_for('org_add_event') }}">Add new event</a></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Organizer dashboard{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head head-row">
+    <div><p class="eyebrow">Organizer dashboard</p><h1 style="font-size:2.4rem">{{ user.name }}</h1><p>{{ user.row.University_Name }}</p></div>
+    <a class="btn btn-primary btn-lg" href="{{ url_for('org_add_event') }}">{{ icon('plus') }} Add new event</a>
+  </div>
+  <div class="kpis">
+    <div class="kpi dark"><small>Total events</small><strong>{{ events|length }}</strong></div>
+    <div class="kpi"><small>Upcoming events</small><strong>{{ upcoming|length }}</strong></div>
+    <div class="kpi"><small>Registered students</small><strong>{{ totals.regs or 0 }}</strong></div>
+    <div class="kpi"><small>Attendance</small><strong>{{ totals.att or 0 }}<span class="kpi-sub"> checked in ({{ ((totals.att or 0) / totals.regs * 100)|round|int if totals.regs else 0 }}%)</span></strong></div>
+  </div>
+  <div class="two-col">
+    <section>
+      <div class="section-head" style="margin-bottom:14px">
+        <h2 style="font-size:1.3rem">Current events</h2>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('org_manage') }}">Manage events</a>
+      </div>
+      <div class="row-list">
+        {% for e in upcoming %}{% set c = type_style.get(e.TypeName, ('#284A3E',''))[0] %}
+        <div class="row-item" style="--c: {{ c }}">
+          <div class="stub"><span class="d">{{ e.EventDate|day }}</span><span class="m">{{ e.EventDate|mon }}</span></div>
+          <div>
+            <h3>{{ e.Title }}</h3>
+            <div class="tc-meta"><span>{{ icon('pin') }}{{ e.Location }}</span><span>{{ icon('users') }}{{ e.Registered }} of {{ e.Capacity }} registered</span></div>
+          </div>
+          <div class="row-actions">
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('org_comments', event_id=e.Event_id) }}" title="Comments">{{ icon('chat') }} {{ e.CommentCount }}</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('org_registrations', event_id=e.Event_id) }}">View registrations</a>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty"><h3>No upcoming events</h3><p>Publish an event so students can register.</p><a class="btn btn-primary" href="{{ url_for('org_add_event') }}">Add new event</a></div>
+        {% endfor %}
+      </div>
+    </section>
+    <aside class="panel">
+      <h2>Where registrations come from</h2>
+      {% set mx = by_uni[0].n if by_uni else 1 %}
+      {% for b in by_uni %}
+        <div class="hbar"><span>{{ b.ShortName }}</span><div><i style="width:{{ (b.n / mx * 100)|round }}%"></i></div><b>{{ b.n }}</b></div>
+      {% else %}<p class="muted">No registrations yet.</p>{% endfor %}
+      <a class="btn btn-ghost btn-block" style="margin-top:20px" href="{{ url_for('org_checkin') }}">{{ icon('qr') }} Scan QR code</a>
+      <h2 style="margin-top:28px">Latest comments</h2>
+      {% for cm in latest %}
+        <a class="mini-comment" href="{{ url_for('org_comments', event_id=cm.Event_id) }}">
+          <span class="small muted">{{ cm.FirstName }} {{ cm.LastName[:1] }}. on <b>{{ cm.Title }}</b></span>
+          <span class="mc-text">{{ cm.Content }}</span>
+        </a>
+      {% else %}<p class="muted">No comments on your events yet.</p>{% endfor %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

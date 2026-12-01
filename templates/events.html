@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, ticket_card with context %}
+{% block title %}Events{% endblock %}
+{% set open_filters = active or request.args.get('filters') %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    {% if user and user.role == 'student' %}<p class="eyebrow">Welcome, {{ user.row.FirstName }}</p>{% endif %}
+    <h1 style="font-size:2.4rem">Upcoming events</h1>
+    <p>Events from {{ universities|length }} universities across Saudi Arabia. Search by name or use filters to narrow down.</p>
+  </div>
+
+  <form method="get" id="filterForm">
+    <div class="toolbar" role="search">
+      <div class="input-icon">
+        {{ icon('search') }}
+        <label for="q" class="sr-only">Search events</label>
+        <input class="input" id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Search by event name, topic or university">
+      </div>
+      <button class="btn btn-primary" type="submit">Search</button>
+      <button class="btn btn-ghost filter-toggle" type="button" aria-expanded="{{ 'true' if open_filters else 'false' }}" aria-controls="filterPanel">
+        {{ icon('filter') }} Filters{% if active %}<span class="fcount">{{ active }}</span>{% endif %}
+      </button>
+    </div>
+
+    <div class="filter-panel" id="filterPanel" {{ '' if open_filters else 'hidden' }}>
+      <div class="field">
+        <label for="f-uni">University</label>
+        <select class="input" id="f-uni" name="university">
+          <option value="">All universities</option>
+          {% for u in universities %}<option value="{{ u.University_id }}" {{ 'selected' if filters.university == u.University_id|string }}>{{ u.University_Name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-region">Region</label>
+        <select class="input" id="f-region" name="region">
+          <option value="">All regions</option>
+          {% for r in regions %}<option {{ 'selected' if filters.region == r }}>{{ r }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-type">Event type</label>
+        <select class="input" id="f-type" name="type">
+          <option value="">All types</option>
+          {% for t in types %}<option value="{{ t.EventType_id }}" {{ 'selected' if filters.type == t.EventType_id|string }}>{{ t.TypeName }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-date">Date</label>
+        <input class="input" id="f-date" type="date" name="date" min="{{ today }}" value="{{ filters.date }}">
+      </div>
+      <div class="field">
+        <label for="f-aud">Event audience</label>
+        <select class="input" id="f-aud" name="audience">
+          <option value="">All audiences</option>
+          {% for a in audiences %}<option value="{{ a }}" {{ 'selected' if filters.audience == a }}>{{ a }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="fp-actions">
+        <a class="btn btn-ghost" href="{{ url_for('browse', q=filters.q) }}">Clear</a>
+        <button class="btn btn-primary" type="submit">Apply filters</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="result-line">
+    <span><strong style="color:var(--ink)">{{ events|length }}</strong> {{ 'event' if events|length == 1 else 'events' }}{% if filters.q %} for “{{ filters.q }}”{% endif %}{% if active %} matching your filters{% endif %}</span>
+    <div class="chips">
+      {% for u in universities if filters.university == u.University_id|string %}<a class="chip" href="{{ url_for('browse', **dict(filters, university='')) }}">{{ u.ShortName }} ×</a>{% endfor %}
+      {% if filters.region %}<a class="chip" href="{{ url_for('browse', **dict(filters, region='')) }}">{{ filters.region }} Region ×</a>{% endif %}
+      {% for t in types if filters.type == t.EventType_id|string %}<a class="chip" href="{{ url_for('browse', **dict(filters, type='')) }}">{{ t.TypeName }} ×</a>{% endfor %}
+      {% if filters.date %}<a class="chip" href="{{ url_for('browse', **dict(filters, date='')) }}">{{ filters.date|shortdate }} ×</a>{% endif %}
+      {% if filters.audience %}<a class="chip" href="{{ url_for('browse', **dict(filters, audience='')) }}">Audience: {{ filters.audience }} ×</a>{% endif %}
+    </div>
+  </div>
+
+  {% if events %}
+    <div class="tickets">{% for ev in events %}{{ ticket_card(ev) }}{% endfor %}</div>
+  {% else %}
+    <div class="empty">
+      <h3>No events match your search</h3>
+      <p>Remove a filter or try a broader search term.</p>
+      <a class="btn btn-primary" href="{{ url_for('browse') }}">Show all events</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

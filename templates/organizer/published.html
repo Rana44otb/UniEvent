@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Event published{% endblock %}
+{% set c = type_style.get(ev.TypeName, ('#284A3E',''))[0] %}
+{% block content %}
+<div class="wrap" style="max-width:760px">
+  <ol class="stepper" aria-label="Progress" style="margin-top:32px">
+    <li class="done">Add event details</li><li class="done">Publish</li><li>Manage events</li><li>Scan QR</li>
+  </ol>
+  <div class="confirm-card" style="padding-top:20px">
+    <span class="big-ok">{{ icon('check') }}</span>
+    <h1>Event published successfully</h1>
+    <p class="muted">Students from every university can now find and register for this event.</p>
+    <div class="summary" style="--c: {{ c }}">
+      <div class="summary-head"><span class="tag">{{ ev.TypeName }}</span><h2>{{ ev.Title }}</h2><p>{{ ev.University_Name }}</p></div>
+      <dl class="summary-grid">
+        <div><dt>Date</dt><dd>{{ ev.EventDate|nicedate }}</dd></div>
+        <div><dt>Time</dt><dd>{{ ev.EventTime|time12 }} – {{ ev.EndTime|time12 }}</dd></div>
+        <div><dt>Location</dt><dd>{{ ev.Location }}</dd></div>
+        <div><dt>Capacity</dt><dd>{{ ev.Capacity }} seats</dd></div>
+        <div style="grid-column:1/-1"><dt>Description</dt><dd>{{ ev.Description or '—' }}</dd></div>
+        <div style="grid-column:1/-1"><dt>Registration requirements</dt><dd>{{ ev.Requirements or 'No special requirements.' }}</dd></div>
+      </dl>
+    </div>
+    <div class="actions" style="justify-content:center">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('org_manage') }}">Go to manage events</a>
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('event_detail', event_id=ev.Event_id) }}">See student view</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

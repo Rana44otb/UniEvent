@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}My registered events{% endblock %}
+{% macro row(r, kind) %}
+{% set c = type_style.get(r.TypeName, ('#284A3E',''))[0] %}
+<div class="row-item" style="--c: {{ c }}">
+  <div class="stub"><span class="d">{{ r.EventDate|day }}</span><span class="m">{{ r.EventDate|mon }}</span></div>
+  <div>
+    <h3><a href="{{ url_for('event_detail', event_id=r.Event_id) }}">{{ r.Title }}</a></h3>
+    <div class="tc-meta"><span>{{ icon('calendar') }}{{ r.EventDate|shortdate }}, {{ r.EventTime|time12 }} – {{ r.EndTime|time12 }}</span><span>{{ icon('pin') }}{{ r.Location }}</span><span>{{ icon('building') }}{{ r.University_Name }}</span></div>
+  </div>
+  <div class="row-actions">
+    {% if kind == 'upcoming' %}
+      <span class="badge badge-ok">Registered</span>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('ticket', reg_id=r.Registration_id) }}">{{ icon('qr') }} View QR code</a>
+      <form method="post" action="{{ url_for('cancel_registration', reg_id=r.Registration_id) }}" data-confirm="Cancel your registration for {{ r.Title }}? Your seat will be released." data-confirm-ok="Cancel registration" data-danger>
+        <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+      </form>
+    {% elif kind == 'past' %}
+      {% if r.RegStatus == 'Attended' %}<span class="badge badge-ok">Attended</span>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('event_detail', event_id=r.Event_id) }}#reviews">Write review</a>
+      {% else %}<span class="badge badge-muted">Missed</span>{% endif %}
+    {% else %}
+      <span class="badge badge-red">Cancelled</span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('event_detail', event_id=r.Event_id) }}">Register again</a>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1 style="font-size:2.4rem">My registered events</h1>
+    <p>Every event you registered for, with its status and QR code.</p>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" aria-controls="t-up" data-tab>Upcoming<span class="count">{{ upcoming|length }}</span></button>
+    <button role="tab" aria-selected="false" aria-controls="t-past" data-tab>Past<span class="count">{{ past|length }}</span></button>
+    <button role="tab" aria-selected="false" aria-controls="t-can" data-tab>Cancelled<span class="count">{{ cancelled|length }}</span></button>
+  </div>
+  <div id="t-up" role="tabpanel" class="row-list">
+    {% for r in upcoming %}{{ row(r, 'upcoming') }}{% else %}
+      <div class="empty"><h3>No upcoming events</h3><p>Find something to attend this month.</p><a class="btn btn-primary" href="{{ url_for('browse') }}">Explore events</a></div>
+    {% endfor %}
+  </div>
+  <div id="t-past" role="tabpanel" class="row-list" hidden>
+    {% for r in past %}{{ row(r, 'past') }}{% else %}<div class="empty"><h3>No past events yet</h3><p>Events you attend will appear here.</p></div>{% endfor %}
+  </div>
+  <div id="t-can" role="tabpanel" class="row-list" hidden>
+    {% for r in cancelled %}{{ row(r, 'cancelled') }}{% else %}<div class="empty"><h3>Nothing cancelled</h3><p>Registrations you cancel will appear here.</p></div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

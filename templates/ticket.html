@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Your ticket: {{ ev.Title }}{% endblock %}
+{% set c = type_style.get(ev.TypeName, ('#284A3E',''))[0] %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head" style="padding-bottom:20px">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('my_events') }}">My registered events</a><span aria-hidden="true">/</span><span>QR code</span>
+    </nav>
+  </div>
+  <div class="pass-wrap">
+    <article class="pass" style="--c: {{ c }}" aria-label="QR ticket">
+      <div class="pass-top">
+        <span class="tag">{{ ev.TypeName }}</span>
+        <h2>{{ ev.Title }}</h2>
+        <p>{{ ev.University_Name }}</p>
+      </div>
+      <div class="pass-tear" aria-hidden="true"></div>
+      <div class="pass-body">
+        <div class="pass-grid">
+          <div><small>Attendee</small><strong>{{ user.name }}</strong></div>
+          <div><small>University</small><strong>{{ user.row.ShortName }}</strong></div>
+          <div><small>Date</small><strong>{{ ev.EventDate|shortdate }}</strong></div>
+          <div><small>Time</small><strong>{{ ev.EventTime|time12 }} – {{ ev.EndTime|time12 }}</strong></div>
+          <div style="grid-column: 1 / -1"><small>Location</small><strong>{{ ev.Location }}</strong></div>
+        </div>
+        <div class="qr">{{ qr }}</div>
+        <div class="code">{{ reg.QRCode }}</div>
+        <div class="pass-status">
+          {% if reg.Status == 'Attended' %}<span class="badge badge-ok">Attendance recorded</span>
+          {% elif reg.Status == 'Cancelled' %}<span class="badge badge-red">Cancelled</span>
+          {% else %}<span class="badge badge-muted">Valid for one check-in</span>{% endif %}
+        </div>
+      </div>
+    </article>
+
+    <div>
+      <h1 style="font-size:2rem;margin-bottom:6px">Your QR code</h1>
+      <p class="muted">Show this QR code to the organizer at the event entrance to confirm your attendance.</p>
+      <ul class="next-list">
+        <li><span>{{ icon('qr') }}</span><div><strong>Show the QR code at the door</strong><p class="muted small">The organizer scans it to record your attendance. You can also read out the code below it.</p></div></li>
+        <li><span>{{ icon('bell') }}</span><div><strong>We'll remind you</strong><p class="muted small">You'll get a notification before the event and if the time or place changes.</p></div></li>
+        <li><span>{{ icon('pin') }}</span><div><strong>Plan your trip</strong><p class="muted small">{{ ev.Location }}. From {{ ev.EventTime|time12 }} to {{ ev.EndTime|time12 }}.</p></div></li>
+      </ul>
+      <div class="actions">
+        <a class="btn btn-primary" href="{{ url_for('my_events') }}">Back to my registered events</a>
+        <a class="btn btn-ghost" href="{{ url_for('event_detail', event_id=ev.Event_id) }}">Event details</a>
+        <button class="btn btn-ghost" type="button" onclick="window.print()">Print ticket</button>
+      </div>
+      {% if reg.Status == 'Registered' %}
+      <form method="post" action="{{ url_for('cancel_registration', reg_id=reg.Registration_id) }}" style="margin-top:28px;padding-top:20px;border-top:1px solid var(--line)"
+            data-confirm="Cancel your registration for {{ ev.Title }}? Your seat will be released to other students." data-confirm-ok="Cancel registration" data-danger>
+        <p class="small muted" style="margin-bottom:10px">Can't make it? Cancel so another student can take your seat.</p>
+        <button class="btn btn-danger btn-sm" type="submit">Cancel registration</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

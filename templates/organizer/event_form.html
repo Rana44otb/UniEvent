@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}{{ 'Edit Event' if ev else 'Add New Event' }}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <nav class="crumbs" aria-label="Breadcrumb">{% if ev %}<a href="{{ url_for('org_manage') }}">Manage events</a>{% else %}<a href="{{ url_for('org_dashboard') }}">Dashboard</a>{% endif %}<span aria-hidden="true">/</span><span>{{ 'Edit event' if ev else 'Add new event' }}</span></nav>
+    {% if not ev %}
+    <ol class="stepper" aria-label="Progress">
+      <li class="now">Add event details</li><li>Publish</li><li>Manage events</li><li>Scan QR</li>
+    </ol>
+    {% endif %}
+    <h1 style="font-size:2.4rem">{{ 'Edit Event' if ev else 'Add New Event' }}</h1>
+    <p>{{ 'Update the details of “' ~ ev.Title ~ '”. Registered students are notified if the date, time or location changes.' if ev else 'Students across Saudi Arabia will see this as soon as you publish.' }}</p>
+  </div>
+  <form method="post" class="form-layout" novalidate id="eventForm">
+    <div class="panel">
+      <div class="field"><label for="title">Event name</label>
+        <input class="input" id="title" name="title" required maxlength="80" value="{{ form.title }}" placeholder="e.g. Industrial AI Hackathon" data-preview="title"></div>
+      <div class="field"><span class="label">Event type</span>
+        <div class="type-pick types-8">
+          {% for t in types %}{% set c = type_style.get(t.TypeName, ('#284A3E',''))[0] %}
+            <input type="radio" name="type" id="type{{ t.EventType_id }}" value="{{ t.EventType_id }}" data-color="{{ c }}" data-name="{{ t.TypeName }}"
+              {{ 'checked' if (form.type|string == t.EventType_id|string) or (not form.type and loop.first) }}>
+            <label for="type{{ t.EventType_id }}" style="--c: {{ c }}">{{ t.TypeName }}</label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="field"><label for="description">Description</label>
+        <textarea class="input" id="description" name="description" placeholder="What will students do, learn or see?">{{ form.description }}</textarea></div>
+      <div class="grid-3">
+        <div class="field"><label for="date">Date</label><input class="input" type="date" id="date" name="date" min="{{ today }}" required value="{{ form.date }}" data-preview="date"></div>
+        <div class="field"><label for="time">Start time</label><input class="input" type="time" id="time" name="time" required value="{{ form.time }}" data-preview="time"></div>
+        <div class="field"><label for="end_time">End time</label><input class="input" type="time" id="end_time" name="end_time" required value="{{ form.end_time }}"></div>
+      </div>
+      <fieldset class="addr">
+        <legend>Address</legend>
+        <div class="grid-2">
+          <div class="field"><label for="building">Building or venue</label><input class="input" id="building" name="building" required value="{{ form.building or '' }}" placeholder="e.g. JIC Main Hall"></div>
+          <div class="field"><label for="room">Room or hall <span class="muted">(optional)</span></label><input class="input" id="room" name="room" value="{{ form.room or '' }}" placeholder="e.g. Lab 204"></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="street">Street <span class="muted">(optional)</span></label><input class="input" id="street" name="street" value="{{ form.street or '' }}" placeholder="e.g. King Faisal Road"></div>
+          <div class="field"><label for="city">City</label><input class="input" id="city" name="city" required value="{{ form.city or '' }}" placeholder="e.g. Jubail"></div>
+          <div class="field"><label for="region">Region</label><select class="input" id="region" name="region" required>
+            <option value="">Choose region</option>
+            {% for r in regions %}<option {{ 'selected' if form.region == r }}>{{ r }}</option>{% endfor %}</select></div>
+        </div>
+      </fieldset>
+      <div class="field" style="max-width:320px"><label for="capacity">Capacity</label><input class="input" type="number" min="1" id="capacity" name="capacity" required value="{{ form.capacity }}" placeholder="100" data-preview="capacity"><span class="hint">Registration closes when full</span></div>
+      <div class="field"><span class="label">Event audience</span>
+        <div class="aud-pick" role="radiogroup" aria-label="Event audience">
+          {% for val, lbl, hint in [('Male', 'Male', 'Male students only'), ('Female', 'Female', 'Female students only'), ('Both', 'Both', 'Open to all students')] %}
+            <input type="radio" name="audience" id="aud{{ val }}" value="{{ val }}" data-label="{{ hint }}" {{ 'checked' if (form.audience or 'Both') == val }}>
+            <label for="aud{{ val }}"><b>{{ lbl }}</b><span>{{ hint }}</span></label>
+          {% endfor %}
+        </div>
+        <span class="hint">Students can filter events by audience.</span>
+      </div>
+      <div class="field"><label for="requirements">Registration requirements <span class="muted">(optional)</span></label>
+        <input class="input" id="requirements" name="requirements" value="{{ form.requirements }}" placeholder="e.g. Bring a laptop"></div>
+      <div class="form-foot">
+        <a class="btn btn-ghost" href="{{ url_for('org_manage') if ev else url_for('org_dashboard') }}">Cancel</a>
+        <button class="btn btn-primary" type="submit">{{ 'Save Changes' if ev else 'Publish Event' }}</button>
+      </div>
+    </div>
+    <aside style="position:sticky;top:92px">
+      <p class="preview-label">How students will see it</p>
+      {% set sel = namespace(name='Type', color='#284A3E') %}
+      {% for t in types %}{% if form.type|string == t.EventType_id|string %}{% set sel.name = t.TypeName %}{% set sel.color = type_style.get(t.TypeName, ('#284A3E',''))[0] %}{% endif %}{% endfor %}
+      <div class="ticket-card" id="preview" style="--c: {{ sel.color }}">
+        <div class="stub"><span class="d" data-out="day">{{ form.date|day if form.date else '--' }}</span><span class="m" data-out="mon">{{ form.date|mon if form.date else 'Date' }}</span><span class="t" data-out="time">{{ form.time|time12 if form.time else 'Time' }}</span></div>
+        <div class="tc-body">
+          <div class="tc-top"><span class="tag" data-out="type">{{ sel.name }}</span><span class="seats" data-out="capacity">{{ (form.capacity|string) ~ ' seats left' if form.capacity else 'Seats' }}</span></div>
+          <h3 data-out="title">{{ form.title or 'Event title' }}</h3>
+          <div class="tc-meta">
+            <span>{{ icon('building') }}{{ user.row.University_Name }}</span>
+            <span>{{ icon('pin') }}<span data-out="location">{{ form.location or 'Location' }}</span></span>
+            <span>{{ icon('users') }}<span data-out="audience">{{ {'Male': 'Male students only', 'Female': 'Female students only'}.get(form.audience, 'Open to everyone') }}</span></span>
+          </div>
+          <div class="bar"><i style="width:0"></i></div>
+        </div>
+      </div>
+    </aside>
+  </form>
+</div>
+{% endblock %}

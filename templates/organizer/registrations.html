@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Registrations: {{ ev.Title }}{% endblock %}
+{% set c = type_style.get(ev.TypeName, ('#284A3E',''))[0] %}
+{% block content %}
+<section class="ev-hero" style="--c: {{ c }}">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('org_manage') }}">Manage events</a><span aria-hidden="true">/</span><span>Registrations</span></nav>
+    <span class="tag">{{ ev.TypeName }}</span>
+    <h1>{{ ev.Title }}</h1>
+    <p class="host">{{ ev.EventDate|nicedate }}, {{ ev.EventTime|time12 }} – {{ ev.EndTime|time12 }} at {{ ev.Location }}</p>
+    <div class="reg-summary">
+      <div><strong>{{ regs|length }}</strong><small>registered</small></div>
+      <div><strong>{{ ev.Capacity - regs|length }}</strong><small>seats left</small></div>
+      <div><strong>{{ attended }}</strong><small>checked in</small></div>
+    </div>
+  </div>
+</section>
+<div class="wrap" style="margin-top:28px">
+  <div class="section-head" style="margin-bottom:18px">
+    <div class="input-icon" style="flex:1;max-width:380px">{{ icon('search') }}<label for="regSearch" class="sr-only">Search students</label>
+      <input class="input" id="regSearch" type="search" placeholder="Search by name, email or university" data-filter-table="regTable"></div>
+    <div class="actions">
+      <a class="btn btn-ghost" href="{{ url_for('org_comments', event_id=ev.Event_id) }}">{{ icon('chat') }} Comments ({{ ev.CommentCount }})</a>
+      <a class="btn btn-ghost" href="{{ url_for('org_edit_event', event_id=ev.Event_id) }}">Edit event</a>
+      <a class="btn btn-primary" href="{{ url_for('org_checkin', event=ev.Event_id) }}">{{ icon('qr') }} Scan QR code</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data" id="regTable">
+      <thead><tr><th>Student name</th><th>University</th><th>Registered on</th><th>Registration status</th><th>Attendance status</th></tr></thead>
+      <tbody>
+        {% for r in regs %}
+        <tr>
+          <td><strong style="font-weight:500">{{ r.FirstName }} {{ r.LastName }}</strong><div class="small muted">{{ r.University_Email }}</div></td>
+          <td>{{ r.ShortName }}</td>
+          <td>{{ r.RegistrationDate|shortdate }}</td>
+          <td><span class="badge badge-ok">Registered</span></td>
+          <td>{% if r.Status == 'Attended' %}<span class="badge badge-ok">Checked in {{ r.AttendanceTime|time12 if r.AttendanceTime }}</span>{% else %}<span class="badge badge-muted">Not attended yet</span>{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5"><div class="empty" style="border:0"><h3>No registrations yet</h3><p>Students will appear here as soon as they register.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:760px">
+  <div class="page-head"><h1 style="font-size:2.4rem">Notifications</h1><p>Confirmations, reminders and changes to your events.</p></div>
+  <div class="row-list">
+    {% for n in items %}
+      <a class="notif {{ 'unread' if not n.IsRead }}" href="{{ url_for('event_detail', event_id=n.Event_id) }}" style="text-decoration:none;color:inherit">
+        <span class="ni">{{ icon('bell') }}</span>
+        <div><h3>{{ n.Title }}</h3><p class="muted">{{ n.Message }}</p><p class="small muted" style="margin-top:4px">{{ n.Date|shortdate }}</p></div>
+      </a>
+    {% else %}
+      <div class="empty"><h3>No notifications</h3><p>When you register for events, updates show up here.</p><a class="btn btn-primary" href="{{ url_for('browse') }}">Explore events</a></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
