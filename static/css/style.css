@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 /* UniEvents design tokens ------------------------------------------------ */
 :root {
   --forest: #284A3E;
@@ -137,6 +138,21 @@ p { margin: 0; }
 .stepper li.done::before { content: "✓"; background: var(--forest); border-color: var(--forest); color: #fff; }
 .stepper li.now { color: var(--ink); font-weight: 500; }
 .stepper li.now::before { border-color: var(--forest); color: var(--forest); }
+
+/* Clickable steps */
+.stepper a { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; border-radius: 999px;
+  padding: 4px 12px 4px 4px; margin: -4px 0; transition: background .15s, color .15s; }
+.stepper li { padding-right: 6px; margin-right: 6px; }
+.stepper li::before { display: none; }
+.stepper a::before { content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid var(--line); font-weight: 600; font-size: 13px; background: var(--paper); color: var(--muted); }
+.stepper li.done a::before { content: "✓"; background: var(--forest); border-color: var(--forest); color: #fff; }
+.stepper li.now a::before { border-color: var(--forest); color: var(--forest); }
+.stepper a:hover { background: var(--sage-2); color: var(--forest); }
+.stepper a:hover::before { border-color: var(--forest); }
+.stepper a:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+.flash-target { animation: flashTarget 1.4s ease-out; border-radius: 12px; }
+@keyframes flashTarget { 0%, 40% { box-shadow: 0 0 0 4px var(--amber); } 100% { box-shadow: 0 0 0 4px transparent; } }
 
 /* Ticket card: the signature element ------------------------------------------------ */
 .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; }
@@ -661,3 +677,47 @@ table.data th.num, table.data td.num { text-align: right; }
 /* Address fields on the event form */
 fieldset.addr { border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 18px 4px; margin: 0 0 18px; background: var(--mist); }
 fieldset.addr legend { font-weight: 600; padding: 0 8px; color: var(--deep); }
+
+/* "Show by" week / month / year on the admin activity chart */
+.group-pick { display: inline-flex; align-items: center; gap: 4px; background: var(--sage-2); border-radius: 999px; padding: 4px; }
+.group-pick span { padding: 0 8px; }
+.group-pick a { padding: 5px 14px; border-radius: 999px; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 500; }
+.group-pick a[aria-current] { background: var(--paper); color: var(--forest); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.group-pick a:hover { color: var(--forest); }
+
+/* Gender choice (two big options) */
+.seg-radio { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.seg-radio label { position: relative; cursor: pointer; }
+.seg-radio input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.seg-radio span { display: block; text-align: center; padding: 11px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: var(--paper); font-weight: 500; color: var(--muted); transition: border-color .15s, color .15s, background .15s; }
+.seg-radio label:hover span { border-color: var(--forest-soft); color: var(--ink); }
+.seg-radio input:checked + span { border-color: var(--forest); background: var(--sage-2); color: var(--forest); }
+.seg-radio input:focus-visible + span { outline: 2px solid var(--forest); outline-offset: 2px; }
+/* tabs that are links (organizer comments & reviews) look like the tab buttons */
+.tabs a { font: 500 15px var(--font); color: var(--muted); text-decoration: none; padding: 12px 16px;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-selected="true"] { color: var(--forest); border-color: var(--forest); }
+
+/* "Period:" line above the report cards */
+.period-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 16px;
+  background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--forest); border-radius: 12px; font-size: 15px; }
+.period-line svg { width: 18px; height: 18px; color: var(--forest); flex: none; }
+.period-line b { font-weight: 600; color: var(--forest); }
+.period-line small { color: var(--muted); font-size: 13px; margin-left: auto; }
+
+/* Summary numbers: one plain information table (not separate boxes that look like buttons) */
+.kpis { gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.kpi, .kpi.dark { background: var(--paper); color: var(--ink); border: 0; border-radius: 0; padding: 14px 20px; cursor: default; }
+.kpi small, .kpi.dark small { color: var(--muted); font-size: 13px; }
+.kpi strong { font-size: 1.6rem; }
+.kpi.dark .kpi-note { color: var(--muted); }
+/* Period line = the header row of the same table */
+.stat-block { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; margin-bottom: 28px; background: var(--line); }
+.stat-block .period-line { margin: 0; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); background: var(--sage-2); }
+.stat-block .kpis { border: 0; border-radius: 0; margin: 0; }
+.kpis-2 { grid-template-columns: 1fr 1fr; }
+/* table lines drawn on each cell, so an empty spot in the last row stays white */
+.kpis, .stat-block { background: var(--paper); }
+.kpi, .kpi.dark { outline: 1px solid var(--line); }

@@ -5,7 +5,7 @@
 <div class="wrap">
   <div class="page-head"><h1 style="font-size:2.4rem">Platform overview</h1><p>Verify organizers, moderate reviews and follow engagement across universities.</p></div>
   <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
-    {% for k, v in stats.items() %}<div class="kpi {{ 'dark' if loop.first }}"><small>{{ k }}</small><strong>{{ v }}</strong></div>{% endfor %}
+    {% for k, v in stats.items() %}<div class="kpi"><small>{{ k }}</small><strong>{{ v }}</strong></div>{% endfor %}
   </div>
   <div class="two-col">
     <div>

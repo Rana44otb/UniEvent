@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Organization profile{% endblock %}
+{% block content %}
+{% set o = user.row %}
+<div class="wrap" style="max-width:760px">
+  <div class="page-head">
+    <h1 style="font-size:2.4rem">Organization profile</h1>
+    <p>{{ o.University_Name }}{% if o.IsVerified %} · <span class="badge badge-ok">Verified organizer</span>{% else %} · <span class="badge badge-muted">Waiting for verification</span>{% endif %}</p>
+  </div>
+  <form class="panel" method="post">
+    <h2>Organization details</h2>
+    <div class="field"><label for="name">Organization name</label><input class="input" id="name" name="name" value="{{ o.Name }}" required maxlength="80"><span class="hint">Students see this name on your events.</span></div>
+    <div class="grid-2">
+      <div class="field"><label for="email">Official email</label><input class="input" id="email" value="{{ o.Email }}" disabled><span class="hint">Your verified email can't be changed.</span></div>
+      <div class="field"><label for="phone">Phone</label><input class="input" id="phone" name="phone" value="{{ o.Phone or '' }}" placeholder="05xxxxxxxx"></div>
+    </div>
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+  <div class="panel">
+    <h2>University</h2>
+    <dl class="summary-grid" style="margin:0">
+      <div><dt>University</dt><dd>{{ uni.University_Name }} ({{ uni.ShortName }})</dd></div>
+      <div><dt>City and region</dt><dd>{{ uni.City }}, {{ uni.Region }}</dd></div>
+      <div><dt>Email domain</dt><dd>@{{ uni.EmailDomain }}</dd></div>
+      <div><dt>Website</dt><dd><a href="{{ uni.Website }}" target="_blank" rel="noopener">{{ uni.Website }}</a></dd></div>
+    </dl>
+  </div>
+</div>
+{% endblock %}

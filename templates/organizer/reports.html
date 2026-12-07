@@ -29,12 +29,15 @@
       <a class="btn btn-primary" href="{{ url_for('org_reports') }}">Reset filters</a></div>
   {% else %}
     {% set t = data.totals %}
+    <div class="stat-block">
+    <div class="period-line">{{ icon('calendar') }}<span><b>Period:</b> {{ period[0] }}</span><small>{{ period[1] }} · change it with From / To above</small></div>
     <div class="kpis kpis-5">
-      <div class="kpi dark"><small>Total events</small><strong>{{ t.events }}</strong></div>
+      <div class="kpi"><small>Total events</small><strong>{{ t.events }}</strong></div>
       <div class="kpi"><small>Registrations</small><strong>{{ t.registrations }}</strong></div>
       <div class="kpi"><small>Attended</small><strong>{{ t.attended }}</strong></div>
       <div class="kpi"><small>Attendance rate</small><strong>{{ t.attendance_rate|rfmt('pct') }}</strong><span class="kpi-note">ended events only</span></div>
       <div class="kpi"><small>Average rating</small><strong>{{ t.avg_rating|rfmt('rating') }}{% if t.avg_rating %}<span class="kpi-sub"> / 5</span>{% endif %}</strong><span class="kpi-note">{{ t.reviews }} reviews</span></div>
+    </div>
     </div>
 
     <h2 class="r-title">Event performance</h2>

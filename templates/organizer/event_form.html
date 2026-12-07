@@ -7,7 +7,10 @@
     <nav class="crumbs" aria-label="Breadcrumb">{% if ev %}<a href="{{ url_for('org_manage') }}">Manage events</a>{% else %}<a href="{{ url_for('org_dashboard') }}">Dashboard</a>{% endif %}<span aria-hidden="true">/</span><span>{{ 'Edit event' if ev else 'Add new event' }}</span></nav>
     {% if not ev %}
     <ol class="stepper" aria-label="Progress">
-      <li class="now">Add event details</li><li>Publish</li><li>Manage events</li><li>Scan QR</li>
+      <li class="now"><a href="#eventForm" data-step-focus="title">Add event details</a></li>
+      <li><a href="#publishBtn" data-step-focus="publishBtn">Publish</a></li>
+      <li><a href="{{ url_for('org_manage') }}">Manage events</a></li>
+      <li><a href="{{ url_for('org_checkin') }}">Scan QR</a></li>
     </ol>
     {% endif %}
     <h1 style="font-size:2.4rem">{{ 'Edit Event' if ev else 'Add New Event' }}</h1>
@@ -61,7 +64,7 @@
         <input class="input" id="requirements" name="requirements" value="{{ form.requirements }}" placeholder="e.g. Bring a laptop"></div>
       <div class="form-foot">
         <a class="btn btn-ghost" href="{{ url_for('org_manage') if ev else url_for('org_dashboard') }}">Cancel</a>
-        <button class="btn btn-primary" type="submit">{{ 'Save Changes' if ev else 'Publish Event' }}</button>
+        <button class="btn btn-primary" type="submit" id="publishBtn">{{ 'Save Changes' if ev else 'Publish Event' }}</button>
       </div>
     </div>
     <aside style="position:sticky;top:92px">

@@ -1,22 +1,53 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, comment_item with context %}
-{% block title %}Comments: {{ ev.Title }}{% endblock %}
+{% from "_macros.html" import icon, comment_item, stars with context %}
+{% block title %}Comments & reviews: {{ ev.Title }}{% endblock %}
 {% set c = type_style.get(ev.TypeName, ('#284A3E',''))[0] %}
 {% block content %}
 <section class="ev-hero" style="--c: {{ c }}">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('org_manage') }}">Manage events</a><span aria-hidden="true">/</span><span>Comments</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('org_manage') }}">Manage events</a><span aria-hidden="true">/</span><span>Comments &amp; reviews</span></nav>
     <span class="tag">{{ ev.TypeName }}</span>
     <h1>{{ ev.Title }}</h1>
     <p class="host">{{ ev.EventDate|nicedate }}, {{ ev.EventTime|time12 }} – {{ ev.EndTime|time12 }} at {{ ev.Location }}</p>
     <div class="reg-summary">
       <div><strong>{{ comments|length }}</strong><small>comments</small></div>
-      <div><strong>{{ comments|map(attribute='Student_id')|unique|list|length }}</strong><small>students commented</small></div>
+      <div><strong>{{ reviews|length }}</strong><small>reviews</small></div>
+      <div><strong>{{ ev.AvgRating or '—' }}</strong><small>average rating</small></div>
       <div><strong>{{ ev.Registered }}</strong><small>registered</small></div>
     </div>
   </div>
 </section>
 <div class="wrap" style="margin-top:28px">
+  <div class="tabs" role="tablist">
+    <a role="tab" href="?tab=comments" aria-selected="{{ 'true' if tab == 'comments' else 'false' }}">Comments<span class="count">{{ comments|length }}</span></a>
+    <a role="tab" href="?tab=reviews" aria-selected="{{ 'true' if tab == 'reviews' else 'false' }}">Reviews &amp; ratings<span class="count">{{ reviews|length }}</span></a>
+  </div>
+  {% if tab == 'reviews' %}
+  {% set total = reviews|length %}
+  <div class="two-col" style="grid-template-columns:300px 1fr;align-items:start">
+    <aside class="panel">
+      <h3 style="margin-bottom:4px">Average rating</h3>
+      <p style="font-size:2.6rem;font-weight:600;margin:0;line-height:1.2">{{ ev.AvgRating or '—' }}<span class="muted" style="font-size:1rem"> / 5</span></p>
+      {% if ev.AvgRating %}{{ stars(ev.AvgRating|round|int) }}{% endif %}
+      <div style="margin-top:16px">
+      {% for n in [5,4,3,2,1] %}{% set k = reviews|selectattr('Rating','equalto',n)|list|length %}
+        <div class="hbar" style="grid-template-columns:44px 1fr 26px"><span class="small">{{ n }} ★</span><div><i style="width:{{ (k / total * 100)|round if total else 0 }}%"></i></div><b>{{ k }}</b></div>
+      {% endfor %}</div>
+    </aside>
+    <div class="panel">
+      {% for r in reviews %}
+        <div class="review">
+          <div class="review-head"><strong style="font-weight:500">{{ r.FirstName }} {{ r.LastName }} <span class="muted small" style="font-weight:400">· {{ r.ShortName }} · {{ r.University_Email }}</span></strong>{{ stars(r.Rating) }}</div>
+          {% if r.Comment %}<p class="prose">{{ r.Comment }}</p>{% endif %}
+          <span class="small muted">{{ r.ReviewDate|shortdate }}</span>
+        </div>
+      {% else %}
+        <div class="empty" style="border:0"><h3>No reviews yet</h3><p>Students can rate an event after they attend it. Their stars and comments will appear here.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+
   <div class="section-head" style="margin-bottom:18px">
     <div class="input-icon" style="flex:1;max-width:380px">{{ icon('search') }}<label for="cmSearch" class="sr-only">Search comments</label>
       <input class="input" id="cmSearch" type="search" placeholder="Search by student, university or text" data-filter-list="cmList"></div>
@@ -32,5 +63,6 @@
       <div class="empty" style="border:0"><h3>No comments yet</h3><p>When students write comments or questions on this event, they will appear here.</p></div>
     {% endfor %}
   </div>
+  {% endif %}
 </div>
 {% endblock %}

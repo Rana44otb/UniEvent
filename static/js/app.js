@@ -155,3 +155,26 @@ document.querySelectorAll('.report-filters').forEach((form) => {
     start.addEventListener('input', sync); end.addEventListener('input', sync); sync();
   }
 });
+
+// ---- Steps at the top of "Add New Event": scroll to the part and highlight it
+document.querySelectorAll('[data-step-focus]').forEach((link) => {
+  link.addEventListener('click', (e) => {
+    const el = document.getElementById(link.dataset.stepFocus);
+    if (!el) return;
+    e.preventDefault();
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('flash-target'); void el.offsetWidth; el.classList.add('flash-target');
+    setTimeout(() => el.focus({ preventScroll: true }), 400);
+  });
+});
+
+// ---- Major "Other": show a box to write the major
+document.querySelectorAll('select[data-other]').forEach((sel) => {
+  const box = document.getElementById(sel.dataset.other);
+  const sync = () => {
+    const other = sel.value === 'Other';
+    box.hidden = !other; box.required = other;
+    if (other && document.activeElement === sel) box.focus();
+  };
+  sel.addEventListener('change', sync); sync();
+});

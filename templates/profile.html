@@ -17,8 +17,12 @@
       <div class="field"><label for="phone">Phone</label><input class="input" id="phone" name="phone" value="{{ user.row.Phone or '' }}"></div>
       <div class="field"><label for="region">Region</label><select class="input" id="region" name="region">{% for r in regions %}<option {{ 'selected' if user.row.Region == r }}>{{ r }}</option>{% endfor %}</select></div>
     </div>
+    <div class="field"><span class="label">Gender</span>
+      <div class="seg-radio">{% for g in genders %}<label><input type="radio" name="gender" value="{{ g }}" {{ 'checked' if user.row.Gender == g }}><span>{{ g }}</span></label>{% endfor %}</div></div>
     <div class="grid-2">
-      <div class="field"><label for="major">Major</label><select class="input" id="major" name="major">{% if not user.row.Major %}<option value="">Choose your major</option>{% endif %}{% for m in majors %}<option {{ 'selected' if user.row.Major == m }}>{{ m }}</option>{% endfor %}</select></div>
+      {% set own = user.row.Major and user.row.Major not in majors %}
+      <div class="field"><label for="major">Major</label><select class="input" id="major" name="major" data-other="otherMajor">{% if not user.row.Major %}<option value="">Choose your major</option>{% endif %}{% for m in majors %}<option {{ 'selected' if user.row.Major == m }}>{{ m }}</option>{% endfor %}<option value="Other" {{ 'selected' if own }}>Other</option></select>
+        <input class="input" id="otherMajor" name="other_major" value="{{ user.row.Major if own else '' }}" maxlength="60" placeholder="Write your major" aria-label="Your major" style="margin-top:8px" {% if not own %}hidden{% endif %}></div>
       <div class="field"><label for="level">Academic level</label><select class="input" id="level" name="level">{% if not user.row.AcademicLevel %}<option value="">Choose your level</option>{% endif %}{% for l in levels %}<option {{ 'selected' if user.row.AcademicLevel == l }}>{{ l }}</option>{% endfor %}</select></div>
     </div>
     <button class="btn btn-primary" type="submit">Save changes</button>

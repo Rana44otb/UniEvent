@@ -17,7 +17,7 @@ from markupsafe import Markup
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import reports
-from seed import LEVELS, MAJORS
+from seed import GENDERS, LEVELS, MAJORS
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("UNIEVENTS_DB", os.path.join(BASE_DIR, "unievents.db"))
@@ -97,6 +97,14 @@ def current_user():
         session.clear()
         return None
     return {"role": role, "id": uid, "name": name, "row": row}
+
+
+def chosen_major(f):
+    """The major from the list, or the student's own major when they picked "Other". None if missing."""
+    if f.get("major") == "Other":
+        own = f.get("other_major", "").strip()
+        return own[:60] if own else None
+    return f.get("major") if f.get("major") in MAJORS else None
 
 
 def login_required(role=None):
@@ -340,8 +348,10 @@ def signup():
             errors.append("Choose your university.")
         elif not email.endswith("@" + uni["EmailDomain"]):
             errors.append(f"Use your official {uni['ShortName']} email ending in @{uni['EmailDomain']}.")
-        if role == "student" and (f.get("major") not in MAJORS or f.get("level") not in LEVELS):
-            errors.append("Choose your major and academic level.")
+        if role == "student" and (not chosen_major(f) or f.get("level") not in LEVELS):
+            errors.append("Choose your major and academic level. If you pick “Other”, write your major.")
+        if role == "student" and f.get("gender") not in GENDERS:
+            errors.append("Choose your gender.")
         if len(f.get("password", "")) < 8:
             errors.append("Password needs at least 8 characters.")
         if f.get("password") != f.get("confirm"):
@@ -354,7 +364,7 @@ def signup():
             for e in errors:
                 flash(e, "error")
             return render_template("signup.html", role=role, universities=universities, form=f,
-                                   majors=MAJORS, levels=LEVELS)
+                                   majors=MAJORS, levels=LEVELS, genders=GENDERS)
         pw = generate_password_hash(f["password"])
         if role == "organizer":
             execute("INSERT INTO UniversityOrganizer(University_id,Name,Email,Phone,Password,IsVerified) "
@@ -362,14 +372,14 @@ def signup():
             flash("Account created. An admin will verify it before you can publish events.", "success")
             return redirect(url_for("login"))
         sid = execute("INSERT INTO Student(University_id,FirstName,LastName,University_Email,Phone,Region,Password,JoinDate,"
-                      "Major,AcademicLevel) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                      "Major,AcademicLevel,Gender) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                       (uni["University_id"], f.get("first", "").strip(), f.get("last", "").strip(), email,
-                       f.get("phone", ""), uni["Region"], pw, date.today().isoformat(), f["major"], f["level"]))
+                       f.get("phone", ""), uni["Region"], pw, date.today().isoformat(), chosen_major(f), f["level"], f["gender"]))
         session.clear()
         session["role"], session["uid"] = "student", sid
         flash("Your account is ready. Start exploring events.", "success")
         return redirect(url_for("browse"))
-    return render_template("signup.html", role=role, universities=universities, form={}, majors=MAJORS, levels=LEVELS)
+    return render_template("signup.html", role=role, universities=universities, form={}, majors=MAJORS, levels=LEVELS, genders=GENDERS)
 
 
 @app.route("/logout")
@@ -530,15 +540,17 @@ def notifications():
 def profile():
     if request.method == "POST":
         f = request.form
-        execute("UPDATE Student SET FirstName=?, LastName=?, Phone=?, Region=?, Major=?, AcademicLevel=? WHERE Student_id=?",
+        execute("UPDATE Student SET FirstName=?, LastName=?, Phone=?, Region=?, Major=?, AcademicLevel=?, Gender=? "
+                "WHERE Student_id=?",
                 (f["first"].strip(), f["last"].strip(), f.get("phone", ""), f.get("region", ""),
-                 f.get("major") if f.get("major") in MAJORS else None,
-                 f.get("level") if f.get("level") in LEVELS else None, session["uid"]))
+                 chosen_major(f),
+                 f.get("level") if f.get("level") in LEVELS else None,
+                 f.get("gender") if f.get("gender") in GENDERS else None, session["uid"]))
         flash("Profile saved.", "success")
         return redirect(url_for("profile"))
     stats = query("SELECT SUM(Status='Registered') reg, SUM(Status='Attended') att FROM Registration WHERE Student_id=?",
                   (session["uid"],), True)
-    return render_template("profile.html", regions=REGIONS, stats=stats, majors=MAJORS, levels=LEVELS)
+    return render_template("profile.html", regions=REGIONS, stats=stats, majors=MAJORS, levels=LEVELS, genders=GENDERS)
 
 
 # ================================================================ ORGANIZER
@@ -695,7 +707,35 @@ def org_registrations(event_id):
 @login_required("organizer")
 def org_comments(event_id):
     ev = own_event(event_id)
-    return render_template("organizer/comments.html", ev=ev, comments=get_comments(event_id))
+    reviews = query("SELECT v.*, s.FirstName, s.LastName, s.University_Email, u.ShortName FROM Review v "
+                    "JOIN Student s ON s.Student_id=v.Student_id JOIN University u ON u.University_id=s.University_id "
+                    "WHERE v.Event_id=? AND v.Rating IS NOT NULL ORDER BY v.ReviewDate DESC", (event_id,))
+    tab = "reviews" if request.args.get("tab") == "reviews" else "comments"
+    return render_template("organizer/comments.html", ev=ev, comments=get_comments(event_id), reviews=reviews, tab=tab)
+
+
+@app.route("/organizer/profile", methods=["GET", "POST"])
+@login_required("organizer")
+def org_profile():
+    oid = session["uid"]
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        if not name:
+            flash("The organization name can't be empty.", "error")
+        else:
+            execute("UPDATE UniversityOrganizer SET Name=?, Phone=? WHERE UniversityOrganizer_id=?",
+                    (name, request.form.get("phone", "").strip(), oid))
+            flash("Profile saved.", "success")
+        return redirect(url_for("org_profile"))
+    stats = query("SELECT COUNT(*) events, SUM(e.EventDate>=?) upcoming, "
+                  "(SELECT COUNT(*) FROM Registration r JOIN Event x ON x.Event_id=r.Event_id "
+                  " WHERE x.UniversityOrganizer_id=? AND x.Status!='Deleted' AND r.Status!='Cancelled') regs, "
+                  "(SELECT ROUND(AVG(v.Rating),1) FROM Review v JOIN Event x ON x.Event_id=v.Event_id "
+                  " WHERE x.UniversityOrganizer_id=? AND x.Status!='Deleted') rating "
+                  "FROM Event e WHERE e.UniversityOrganizer_id=? AND e.Status!='Deleted'",
+                  (date.today().isoformat(), oid, oid, oid), True)
+    uni = query("SELECT * FROM University WHERE University_id=?", (current_user()["row"]["University_id"],), True)
+    return render_template("organizer/profile.html", stats=stats, uni=uni)
 
 
 # ---------------------------------------------------------------- reports
@@ -706,7 +746,8 @@ def org_reports():
     my_events = query("SELECT Event_id, Title, EventDate FROM Event WHERE UniversityOrganizer_id=? AND Status!='Deleted' "
                       "ORDER BY EventDate DESC", (session["uid"],))
     data = None if error else reports.organizer_report(get_db(), f, session["uid"])
-    return render_template("organizer/reports.html", f=f, error=error, data=data, my_events=my_events,
+    period = None if error else reports.period_label(get_db(), f, "events", session["uid"])
+    return render_template("organizer/reports.html", f=f, error=error, data=data, my_events=my_events, period=period,
                            types=query("SELECT * FROM EventType ORDER BY TypeName"))
 
 
@@ -772,6 +813,24 @@ def admin_dashboard():
     return render_template("admin.html", pending=pending, reviews=reviews, stats=stats, by_uni=by_uni)
 
 
+@app.route("/admin/profile", methods=["GET", "POST"])
+@login_required("admin")
+def admin_profile():
+    if request.method == "POST":
+        first, last = request.form.get("first", "").strip(), request.form.get("last", "").strip()
+        if not first or not last:
+            flash("First and last name can't be empty.", "error")
+        else:
+            execute("UPDATE Admin SET FirstName=?, LastName=? WHERE Admin_id=?", (first, last, session["uid"]))
+            flash("Profile saved.", "success")
+        return redirect(url_for("admin_profile"))
+    stats = query("SELECT (SELECT COUNT(*) FROM University WHERE Admin_id=?) unis, "
+                  "(SELECT COUNT(*) FROM UniversityOrganizer WHERE IsVerified=1) verified, "
+                  "(SELECT COUNT(*) FROM UniversityOrganizer WHERE IsVerified=0) pending, "
+                  "(SELECT COUNT(*) FROM Review) reviews", (session["uid"],), True)
+    return render_template("admin_profile.html", stats=stats)
+
+
 def admin_report_section(section_key):
     """Shared by the admin reports page and its PDF / Excel export, so they always show the same numbers."""
     if section_key not in reports.SECTION_FUNCS:
@@ -797,7 +856,8 @@ def filter_names(f):
 def admin_reports():
     key, f, error, section = admin_report_section(request.args.get("section", "activity"))
     chart = reports.line_chart(section["series"]) if section and section.get("series") else None
-    return render_template("admin_reports.html", key=key, f=f, error=error, section=section, chart=chart,
+    period = None if error else reports.period_label(get_db(), f, "activity" if key == "activity" else "events")
+    return render_template("admin_reports.html", key=key, f=f, error=error, section=section, chart=chart, period=period,
                            sections=reports.SECTIONS, regions=REGIONS,
                            universities=query("SELECT * FROM University ORDER BY University_Name"),
                            types=query("SELECT * FROM EventType ORDER BY TypeName"))
@@ -850,13 +910,11 @@ else:
         _con = sqlite3.connect(DB_PATH)
     _con.executescript(SCHEMA)
     _cols = [r[1] for r in _con.execute("PRAGMA table_info(Student)")]
-    for _col in ("Major", "AcademicLevel"):          # columns added for the reports
+    for _col in ("Major", "AcademicLevel", "Gender"):   # columns added after the first version
         if _col not in _cols:
             _con.execute(f"ALTER TABLE Student ADD COLUMN {_col} TEXT")
     _con.commit()
     _con.close()
 
 if __name__ == "__main__":
-    # use_reloader=False: the auto-reloader watches every installed package and can
-    # restart the server over and over on some Windows machines.
-    app.run(debug=True, use_reloader=False)
+    app.run(debug=True)

@@ -49,12 +49,19 @@
           <span class="hint" id="domainHint">Must end with your university's domain.</span>
         </div>
         {% if role != 'organizer' %}
+        <div class="field"><span class="label">Gender</span>
+          <div class="seg-radio">
+            {% for g in genders %}<label><input type="radio" name="gender" value="{{ g }}" required {{ 'checked' if form.gender == g }}><span>{{ g }}</span></label>{% endfor %}
+          </div></div>
         <div class="grid-2">
           <div class="field"><label for="major">Major</label>
-            <select class="input" id="major" name="major" required>
+            <select class="input" id="major" name="major" required data-other="otherMajor">
               <option value="">Choose your major</option>
               {% for m in majors %}<option {{ 'selected' if form.major == m }}>{{ m }}</option>{% endfor %}
-            </select></div>
+              <option value="Other" {{ 'selected' if form.major == 'Other' }}>Other</option>
+            </select>
+            <input class="input" id="otherMajor" name="other_major" value="{{ form.other_major or '' }}" maxlength="60"
+                   placeholder="Write your major" aria-label="Your major" style="margin-top:8px" {% if form.major != 'Other' %}hidden{% endif %}></div>
           <div class="field"><label for="level">Academic level</label>
             <select class="input" id="level" name="level" required>
               <option value="">Choose your level</option>

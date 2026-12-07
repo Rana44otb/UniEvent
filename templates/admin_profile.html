@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Admin profile{% endblock %}
+{% block content %}
+{% set a = user.row %}
+<div class="wrap" style="max-width:760px">
+  <div class="page-head">
+    <h1 style="font-size:2.4rem">Admin profile</h1>
+    <p>Platform administrator · <span class="badge badge-ok">Full access</span></p>
+  </div>
+  <form class="panel" method="post">
+    <h2>Account details</h2>
+    <div class="grid-2">
+      <div class="field"><label for="first">First name</label><input class="input" id="first" name="first" value="{{ a.FirstName }}" required></div>
+      <div class="field"><label for="last">Last name</label><input class="input" id="last" name="last" value="{{ a.LastName }}" required></div>
+    </div>
+    <div class="field"><label for="email">Email</label><input class="input" id="email" value="{{ a.University_Email }}" disabled><span class="hint">The admin email can't be changed from the website.</span></div>
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+  <div class="panel">
+    <h2>Admin tasks</h2>
+    <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-ghost" href="{{ url_for('admin_dashboard') }}">Verify organizers &amp; moderate reviews</a>
+      <a class="btn btn-ghost" href="{{ url_for('admin_reports') }}">Platform reports</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

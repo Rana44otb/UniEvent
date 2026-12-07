@@ -8,7 +8,7 @@
     <a class="btn btn-primary btn-lg" href="{{ url_for('org_add_event') }}">{{ icon('plus') }} Add new event</a>
   </div>
   <div class="kpis">
-    <div class="kpi dark"><small>Total events</small><strong>{{ events|length }}</strong></div>
+    <div class="kpi"><small>Total events</small><strong>{{ events|length }}</strong></div>
     <div class="kpi"><small>Upcoming events</small><strong>{{ upcoming|length }}</strong></div>
     <div class="kpi"><small>Registered students</small><strong>{{ totals.regs or 0 }}</strong></div>
     <div class="kpi"><small>Attendance</small><strong>{{ totals.att or 0 }}<span class="kpi-sub"> checked in ({{ ((totals.att or 0) / totals.regs * 100)|round|int if totals.regs else 0 }}%)</span></strong></div>

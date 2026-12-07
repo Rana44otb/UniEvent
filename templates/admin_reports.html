@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Reports · {{ section.title if section else 'Admin' }}{% endblock %}
+{% from "_macros.html" import icon with context %}
 {% block content %}
-{% set qs = {'start': f.start, 'end': f.end, 'university': f.university, 'region': f.region, 'type': f.type} %}
+{% set qs = {'start': f.start, 'end': f.end, 'university': f.university, 'region': f.region, 'type': f.type, 'group': f.group} %}
 <div class="wrap">
   <div class="page-head head-row">
     <div>
@@ -22,6 +23,7 @@
 
   <form class="report-filters" method="get" aria-label="Report filters">
     <input type="hidden" name="section" value="{{ key }}">
+    {% if f.group %}<input type="hidden" name="group" value="{{ f.group }}">{% endif %}
     <div class="field"><label for="start">From</label><input class="input" type="date" id="start" name="start" value="{{ f.start }}" data-autosubmit></div>
     <div class="field"><label for="end">To</label><input class="input" type="date" id="end" name="end" value="{{ f.end }}" data-autosubmit></div>
     <div class="field"><label for="university">University</label>
@@ -46,16 +48,24 @@
   {% if error %}
     <div class="status-box warn" role="alert"><strong>Check the dates.</strong> {{ error }}</div>
   {% else %}
+    <div class="stat-block">
+    <div class="period-line">{{ icon('calendar') }}<span><b>Period:</b> {{ period[0] }}</span><small>{{ period[1] }} · change it with From / To above</small></div>
     <div class="kpis kpis-{{ section.cards|length }}">
       {% for label, value, kind in section.cards %}
-        <div class="kpi {{ 'dark' if loop.first }}"><small>{{ label }}</small><strong>{{ value|rfmt(kind) }}</strong></div>
+        <div class="kpi"><small>{{ label }}</small><strong>{{ value|rfmt(kind) }}</strong></div>
       {% endfor %}
+    </div>
     </div>
 
     {% if chart %}
     <section class="panel" style="margin-bottom:24px">
-      <div class="section-head" style="margin-bottom:8px"><h3>Sign-ups and event registrations over time</h3>
-        <div class="legend"><span><i class="sw c"></i>New students</span><span><i class="sw a"></i>Event registrations</span></div></div>
+      <div class="section-head" style="margin-bottom:8px;flex-wrap:wrap;gap:10px"><h3>Sign-ups and event registrations by {{ section.group }}</h3>
+        <div class="group-pick" role="group" aria-label="Show the chart by"><span class="small muted">Show by</span>
+          {% for g, label in [('week','Week'),('month','Month'),('year','Year')] %}
+            {% set q2 = dict(qs) %}{% set _ = q2.update({'group': g}) %}
+            <a href="{{ url_for('admin_reports', section=key, **q2) }}" {% if section.group == g %}aria-current="true"{% endif %}>{{ label }}</a>
+          {% endfor %}</div></div>
+      <div class="legend"><span><i class="sw c"></i>New students</span><span><i class="sw a"></i>Event registrations</span></div>
       <svg class="line-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Line chart of new students and event registrations over time">
         {% for gy, gv in chart.grid %}<line x1="{{ chart.left }}" x2="{{ chart.right }}" y1="{{ gy }}" y2="{{ gy }}" class="grid"/><text x="{{ chart.left - 8 }}" y="{{ gy + 4 }}" text-anchor="end">{{ gv }}</text>{% endfor %}
         <polyline points="{{ chart.a }}" class="ln c"/><polyline points="{{ chart.b }}" class="ln a"/>

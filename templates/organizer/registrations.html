@@ -21,7 +21,7 @@
     <div class="input-icon" style="flex:1;max-width:380px">{{ icon('search') }}<label for="regSearch" class="sr-only">Search students</label>
       <input class="input" id="regSearch" type="search" placeholder="Search by name, email or university" data-filter-table="regTable"></div>
     <div class="actions">
-      <a class="btn btn-ghost" href="{{ url_for('org_comments', event_id=ev.Event_id) }}">{{ icon('chat') }} Comments ({{ ev.CommentCount }})</a>
+      <a class="btn btn-ghost" href="{{ url_for('org_comments', event_id=ev.Event_id) }}">{{ icon('chat') }} Comments &amp; reviews</a>
       <a class="btn btn-ghost" href="{{ url_for('org_edit_event', event_id=ev.Event_id) }}">Edit event</a>
       <a class="btn btn-primary" href="{{ url_for('org_checkin', event=ev.Event_id) }}">{{ icon('qr') }} Scan QR code</a>
     </div>

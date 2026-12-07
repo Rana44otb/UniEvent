@@ -45,7 +45,7 @@
             {{ icon('bell') }}{% if unread %}<span class="dot">{{ unread }}</span>{% endif %}
           </a>
         {% endif %}
-        <a class="user-chip" href="{{ url_for('profile') if user.role == 'student' else url_for('logout') }}">
+        <a class="user-chip" href="{{ url_for({'student': 'profile', 'organizer': 'org_profile', 'admin': 'admin_profile'}[user.role]) }}" title="My profile">
           <span class="avatar">{{ user.name[:1] }}</span>
           <span><strong>{{ user.name }}</strong><small>{{ user.row.ShortName if user.role != 'admin' else 'Platform admin' }}</small></span>
         </a>

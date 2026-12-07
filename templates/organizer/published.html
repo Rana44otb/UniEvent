@@ -5,7 +5,10 @@
 {% block content %}
 <div class="wrap" style="max-width:760px">
   <ol class="stepper" aria-label="Progress" style="margin-top:32px">
-    <li class="done">Add event details</li><li class="done">Publish</li><li>Manage events</li><li>Scan QR</li>
+    <li class="done"><a href="{{ url_for('org_edit_event', event_id=ev.Event_id) }}">Add event details</a></li>
+    <li class="done"><a href="{{ url_for('event_detail', event_id=ev.Event_id) }}">Publish</a></li>
+    <li class="now"><a href="{{ url_for('org_manage') }}">Manage events</a></li>
+    <li><a href="{{ url_for('org_checkin', event=ev.Event_id) }}">Scan QR</a></li>
   </ol>
   <div class="confirm-card" style="padding-top:20px">
     <span class="big-ok">{{ icon('check') }}</span>
